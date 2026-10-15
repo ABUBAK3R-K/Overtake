@@ -140,3 +140,51 @@ class BayesTyreModel:
         z = norm.ppf(0.5 + level / 2)
         sd = np.sqrt(var)
         return np.maximum(mean - z * sd, 0.0), np.maximum(mean + z * sd, 0.0)
+
+
+# --- the served Bayesian model (dashboard Tyre view) ---------------------------
+
+def _served_path():
+    from src.models.tyre import MODEL_DIR
+    return MODEL_DIR / "bayes.npz"
+
+
+def save(model: BayesTyreModel, path=None) -> None:
+    path = path or _served_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(
+        path, circuits=np.array(model.circuits), theta=model.theta, cov=model._cov,
+        sigma=model.sigma, tau=model.tau, ref_age=model.ref_age, max_age=model.max_age, s0=model.s0,
+    )
+
+
+def load(path=None) -> BayesTyreModel:
+    z = np.load(path or _served_path(), allow_pickle=False)
+    m = BayesTyreModel(reference_max_age=int(z["ref_age"]), max_age=int(z["max_age"]), s0=float(z["s0"]))
+    m.circuits = [str(c) for c in z["circuits"]]
+    m.theta, m._cov = z["theta"], z["cov"]
+    m.sigma, m.tau = float(z["sigma"]), z["tau"]
+    return m
+
+
+def main() -> int:
+    """Fit the Bayesian model on every race and save it for the dashboard's
+    Tyre view (curves with a 90% range). Like the served XGBoost model
+    (python -m src.models.tyre) it has therefore seen the test races; its
+    held-out numbers come from scripts/run_tyre_eval.py, not from this."""
+    import json
+    from pathlib import Path
+
+    from src.models.tyre import build_training_frame, load_config, load_lap_frame
+
+    tags = json.loads((Path(__file__).resolve().parents[2] / "configs" / "race_tags.json").read_text(encoding="utf-8"))
+    train = build_training_frame(load_lap_frame(), load_config())
+    train["train_weight"] = train["race_id"].map(lambda r: tags[r]["train_weight"])
+    model = BayesTyreModel().fit(train)
+    save(model)
+    print(f"saved {_served_path()} ({len(model.circuits)} circuits, sigma {model.sigma:.3f} s)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
