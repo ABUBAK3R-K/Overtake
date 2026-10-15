@@ -7,7 +7,7 @@ accounting for tyre degradation, pit stop delta, lap-time variance, and Safety C
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import Any, Callable
 import numpy as np
 
 from src.models.lap_time import COMPOUNDS, make_lap_time_predictor
@@ -101,8 +101,18 @@ def run_monte_carlo_batch(
     n_sims: int = 1000,
     lap_time_predictor=None,
     seed: int | None = 42,
+    progress: Callable[[str, int, int], None] | None = None,
+    return_samples: bool = False,
 ) -> list[dict[str, Any]]:
     """run_monte_carlo() for several scenarios at once, one result per scenario.
+
+    ``progress(phase, done, total)``, if given, is called before the lap loop
+    and after each simulated lap (phase "simulating", laps done of laps left),
+    so a caller can report real progress. It never changes the results.
+    ``return_samples`` adds each simulation's finishing position and gap to
+    the leader at the flag (``final_positions``, ``final_times``; gaps are
+    re-zeroed to the leader every lap, so "time" is seconds behind the
+    winner) to every result, for callers that merge batches themselves.
 
     Each scenario is {'strategy': plan for target_driver, 'rival_strategies':
     {driver: plan}} (both optional). All scenarios are stacked into one
@@ -145,6 +155,8 @@ def run_monte_carlo_batch(
             if d in drivers and d != target_driver:
                 fixed.append((rows, drivers.index(d), _pit_plan(plan)))
 
+    if progress:
+        progress("preparing", 0, 1)
     if lap_time_predictor is None:
         try:
             lap_time_predictor = make_lap_time_predictor(state.race_id, state.lap)
@@ -180,7 +192,11 @@ def run_monte_carlo_batch(
     lap_target_gaps: list[np.ndarray] = []
     simulated_laps = list(range(state.lap + 1, state.total_laps + 1))
 
-    for sim_lap in simulated_laps:
+    if progress:
+        progress("simulating", 0, len(simulated_laps))
+    for lap_i, sim_lap in enumerate(simulated_laps):
+        if progress and lap_i:
+            progress("simulating", lap_i, len(simulated_laps))
         sc_prob = safety_car_probability(state.circuit, sim_lap / state.total_laps)
 
         # 1. Update Safety Car status across simulations
@@ -283,6 +299,11 @@ def run_monte_carlo_batch(
             all_positions[:, rows], all_gaps[:, rows],
             {d: round(float(m), 3) for d, m in zip(drivers, positions_arr[rows].mean(axis=0))},
         ))
+    if return_samples:
+        for b, res in enumerate(results):
+            rows = slice(b * n_sims, (b + 1) * n_sims)
+            res["final_positions"] = all_positions[-1, rows].astype(int).tolist()
+            res["final_times"] = np.round(all_gaps[-1, rows], 2).tolist()
     return results
 
 

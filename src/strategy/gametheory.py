@@ -72,6 +72,7 @@ def get_strategy_recommendation_gametheory(
     rival_state: RaceState,
     target_driver: str | None = None,
     n_sims: int = 200,
+    progress=None,
 ) -> dict[str, Any]:
     """Stackelberg game-theoretic strategy recommendation.
 
@@ -96,7 +97,7 @@ def get_strategy_recommendation_gametheory(
     if rival_driver is None:
         log.warning("No rival driver found; falling back to exhaustive search.")
         from src.strategy.optimizer import get_strategy_recommendation
-        result = get_strategy_recommendation(state, target_driver=target_driver, n_sims=n_sims)
+        result = get_strategy_recommendation(state, target_driver=target_driver, n_sims=n_sims, progress=progress)
         result["engine"] = "gametheory"
         return result
 
@@ -112,7 +113,7 @@ def get_strategy_recommendation_gametheory(
     try:
         results = run_monte_carlo_batch(
             state, [{"strategy": c, "rival_strategies": {rival_driver: r}} for c, r in grid],
-            target_driver=target_driver, n_sims=n_sims, lap_time_predictor=predictor,
+            target_driver=target_driver, n_sims=n_sims, lap_time_predictor=predictor, progress=progress,
         )
     except Exception as exc:
         log.warning("joint Monte Carlo failed: %s", exc)
@@ -142,7 +143,7 @@ def get_strategy_recommendation_gametheory(
 
     if not evaluated:
         from src.strategy.optimizer import get_strategy_recommendation
-        result = get_strategy_recommendation(state, target_driver=target_driver, n_sims=n_sims)
+        result = get_strategy_recommendation(state, target_driver=target_driver, n_sims=n_sims, progress=progress)
         result["engine"] = "gametheory"
         return result
 

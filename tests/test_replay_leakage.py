@@ -259,3 +259,14 @@ def test_replay_session_seek_and_step():
     gen_laps = list(session.iter_laps(start_lap=1, end_lap=4))
     assert len(gen_laps) == 4
     assert [s.lap for s in gen_laps] == [1, 2, 3, 4]
+
+
+def test_red_flag_lap_is_labelled_red_flag_but_keeps_safety_car():
+    """2023 Australia lap 8: track_status codes include SC (4) and red flag (5).
+    The label must say red flag; safety_car stays True so the simulator's
+    pit-loss pricing for the lap is unchanged."""
+    from src.simulation.replay import ReplaySession
+
+    state = ReplaySession("2023_australia").seek(8)
+    assert state.status == "RED_FLAG"
+    assert state.safety_car is True

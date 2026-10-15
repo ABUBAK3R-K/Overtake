@@ -120,6 +120,7 @@ def get_strategy_recommendation(
     state: RaceState,
     target_driver: str = "VER",
     n_sims: int = 500,
+    progress=None,
 ) -> dict[str, Any]:
     """Calculate the optimal pit/tyre strategy recommendation for target_driver
     across candidate strategies using Monte Carlo forward simulations (FR-6).
@@ -151,7 +152,7 @@ def get_strategy_recommendation(
     # All candidates in one batched simulation (paired: same random draws)
     sim_results = run_monte_carlo_batch(
         state, [{"strategy": c} for c in candidates],
-        target_driver=target_driver, n_sims=n_sims,
+        target_driver=target_driver, n_sims=n_sims, progress=progress,
     )
     for candidate, sim_res in zip(candidates, sim_results):
         cand_data = {

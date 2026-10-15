@@ -200,13 +200,18 @@ def _build_from_dfs(
     status = "RACING"
     if not current_laps.empty:
         statuses = current_laps["track_status"].dropna().astype(str)
+        # FastF1 track_status packs every state a lap saw into one string
+        # ("451" = SC, then red flag, then green).
         if any("4" in s for s in statuses):
             safety_car = True
             status = "SAFETY_CAR"
         elif any("6" in s or "7" in s for s in statuses):
             safety_car = True
             status = "VIRTUAL_SAFETY_CAR"
-        elif any("5" in s for s in statuses):
+        # A stoppage outranks the safety car that usually precedes it, for the
+        # label only: `safety_car` keeps its value, so what the simulator
+        # charges for a stop on these laps is unchanged.
+        if any("5" in s for s in statuses):
             status = "RED_FLAG"
 
     # 8. Race control events strictly as of lap

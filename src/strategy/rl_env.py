@@ -241,7 +241,7 @@ def _action_meta(action: int, lap: int) -> dict[str, Any]:
 
 
 def _recommend_with_policy(
-    state: RaceState, policy: Any, target_driver: str, n_sims: int,
+    state: RaceState, policy: Any, target_driver: str, n_sims: int, progress=None,
 ) -> dict[str, Any]:
     """Act with a trained policy. The policy picks the action from the
     observation alone; every action is still Monte Carlo'd (one shared seed,
@@ -273,6 +273,7 @@ def _recommend_with_policy(
         state,
         [{"strategy": {k: m[k] for k in ("name", "pit_laps", "compounds")}} for m in metas],
         target_driver=target_driver, n_sims=n_sims, lap_time_predictor=predictor, seed=seed,
+        progress=progress,
     )
     results = dict(enumerate(batch))
 
@@ -333,6 +334,7 @@ def get_strategy_recommendation_rl(
     target_driver: str | None = None,
     n_eval_episodes: int = 10,
     n_sims: int = 100,
+    progress=None,
 ) -> dict[str, Any]:
     """Return RL-policy strategy recommendation for the current race state.
 
@@ -361,15 +363,17 @@ def get_strategy_recommendation_rl(
     if not _GYM_AVAILABLE:
         log.warning("gymnasium not installed; RL engine falling back to exhaustive search")
         from src.strategy.optimizer import get_strategy_recommendation
-        result = get_strategy_recommendation(state, target_driver=target_driver, n_sims=n_sims)
+        result = get_strategy_recommendation(state, target_driver=target_driver, n_sims=n_sims, progress=progress)
         result["engine"] = "rl"
         return result
 
     if isinstance(policy, str) and policy == "auto":
+        if progress:
+            progress("loading_policy", 0, 1)
         from src.strategy.rl_policy import load_policy
         policy = load_policy()
     if policy is not None:
-        return _recommend_with_policy(state, policy, target_driver, n_sims)
+        return _recommend_with_policy(state, policy, target_driver, n_sims, progress=progress)
 
     # Greedy MC fallback (no trained policy).
     env = RaceStrategyEnv.from_state(state, target_driver, n_sims=n_sims)
