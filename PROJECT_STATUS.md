@@ -7,7 +7,7 @@
 > How to update: tick off finished items, move "Next up", add any new
 > decisions/issues, and add one line to the Change Log at the bottom.
 
-**Last updated:** 2026-10-11 · Monte Carlo uses the lap-time model again (batched, common random numbers); game theory is a real Stackelberg game; lap-time model retrained on all 112 races; RL retrained (now loses to always-stay-out on held-out races); dashboard rebuilt to Design.md §10; Docker files written (not built: no Docker here); full 112-race backtest running. 191 tests passing.
+**Last updated:** 2026-10-15 · Dashboard redesigned end to end (React + TypeScript + Vite in `frontend/`, design plan and log in `docs/`); replay labels red-flag laps correctly (simulation unchanged); streaming strategy/simulation endpoints with real progress; served Bayesian tyre model; 201 tests passing.
 
 
 ---
@@ -362,6 +362,31 @@ baked in), `docker-compose.yml` (one command, FastF1 cache mounted for the Drive
 
 ---
 
+### Session 2026-10-15: dashboard redesign (Phase 9, second pass)
+
+Rebuilt from a design brief: plan, critique and decisions in `docs/ui-design-plan.md`, everything
+tried and cut in `docs/ui-design-log.md`, summary in Design.md §10. The old vanilla-JS `frontend/dist`
+is gone; `frontend/` is a Vite app built into `frontend/dist` (not committed; Docker builds it).
+
+- All six views plus a race-library landing page; global state in the URL; keyboard, command palette,
+  glossary tooltips, first-visit tour offer; dark and light themes.
+- Spoiler boundary enforced in the UI and tested (`frontend/scripts/verify.mjs`): no request for a lap
+  after the current one, except the labelled "Reveal what happened" (`/api/reveal`).
+- Backend, additive only: frames, track outlines (`scripts/build_track_outlines.py`, 110 of 112 races;
+  two 2018 races borrow the nearest season), team colours (`scripts/build_team_colors.py`), library,
+  capabilities, tyre curves (XGBoost or the served Bayesian model: `python -m src.models.tyre_bayes`),
+  telemetry trace, reveal, and server-sent-event streams for strategy and simulation that stop when the
+  client leaves. Engines and `run_monte_carlo_batch` take an optional `progress` callback; results are
+  unchanged when it is not given. `run_monte_carlo_batch(return_samples=True)` exposes per-simulation
+  finishes and gaps.
+- Replay fix: laps whose `track_status` contains 5 are labelled `RED_FLAG` even when SC codes are also
+  present (they were labelled SAFETY_CAR). `safety_car` keeps its value, so simulation and backtest
+  results do not change.
+- The call no longer quotes seconds: the simulator's "time" is the gap to the leader, so plans are
+  compared on wins/podiums/points per 100 simulated races.
+- Measured: axe clean on every page in both themes; Lighthouse Race view desktop 93/100/100
+  (performance/accessibility/best practices), mobile emulation 54.
+
 ## 7. Open Issues / Risks
 
 | Issue | Impact | Plan |
@@ -380,6 +405,9 @@ baked in), `docker-compose.yml` (one command, FastF1 cache mounted for the Drive
 | Simulator results depend on a lap-time model that is weak at Monaco/Japan/Canada and in the wet (held-out next-lap 1.1–1.4 s there) | Backtest regret is only as good as the simulator | Backtest reports simulator-vs-reality calibration alongside regret |
 | RL policy overfits (train regret 0.22, held-out 0.61, worse than always-stay-out 0.47) | Engine 3 is currently the weakest engine | Model selection on a validation split of training races; never on the frozen test races |
 | Docker image never built (no Docker on the dev machine) | Phase 10 unverified | Build on a machine with Docker; then pick a cloud host (PRD §13) |
+| Corner analysis mirrors at the end of a lap (Bahrain 2023 L20 VER vs PER: T13 −0.64 s, T15 +0.64 s; the continuous gap trace shows no such swing) | Driver view corner table may be wrong near the line | Check time alignment in `src/performance/corner.py` against `/api/telemetry-trace` |
+| Dashboard mobile Lighthouse performance 54 (desktop 93) | Slow first paint on low-end phones | Prerender the app shell; first-load JS is 204 KB gzipped |
+| Docker build now has a Node stage (frontend build) | Untested like the rest of the image | Build once Docker is available; `npm ci` must find Linux binaries for Vite 8/TypeScript 7 |
 
 ---
 
@@ -389,6 +417,16 @@ Newest first. One line per commit: `date · who · what changed`.
 
 | Date | Who | Change |
 | --- | --- | --- |
+| 2026-10-15 | Abubaker | docs: update design specs, project status, Dockerfile multi-stage build, and guidelines |
+| 2026-10-15 | Abubaker | feat(frontend): implement Driver telemetry, Model eval views, and verification scripts |
+| 2026-10-15 | Abubaker | feat(frontend): implement Strategy, Simulation ridgeline, and Tyre degradation views |
+| 2026-10-15 | Abubaker | feat(frontend): implement Race view with live timing tower, track map, and pit call board |
+| 2026-10-15 | Abubaker | feat(frontend): add shared components, F1 widgets, and race-library landing page |
+| 2026-10-15 | Abubaker | feat(frontend): initialize Vite + React frontend foundation, tokens, and shell layout |
+| 2026-10-15 | Abubaker | feat(backend): add streaming endpoints, telemetry traces, and SPA static file serving |
+| 2026-10-15 | Abubaker | feat(data): add track outline generation and team color configurations |
+| 2026-10-15 | Abubaker | feat(models): add Bayesian tyre degradation model serving and interval prediction |
+| 2026-10-15 | Abubaker | fix(replay): correctly label red-flag laps and support cancellation in Monte Carlo |
 | 2026-10-07 | Abubaker | Phase 6 (FR-6): High-throughput Monte Carlo simulation engine with >=1000 samples, fast vectorized rollouts (<1s), full finishing PMF distributions, percentiles (p10/p25/p50/p75/p90/IQR), 95% confidence intervals, lap-by-lap trajectory ribbons, pit execution tail risk, strategy optimizer integration, API route updates, and comprehensive test suite (tests/test_monte_carlo_fr6.py). 164+ passed tests |
 | 2026-10-02 | Abubaker | Documentation: create streamlined PROJECT_SCOPE.md removing extraneous sprint plan and meta details |
 | 2026-09-29 | Abubaker | Frontend UI polish & engine controls: wire multi-engine selector (`search`, `gametheory`, `rl`) across Strategy Optimizer and Calendar Backtest views; add SHAP feature pace loss factor breakdown to Tyre Degradation panel; support interactive leaderboard click-to-focus driver selection with dynamic grid sync; add keyboard navigation (arrows and space) for lap replay |

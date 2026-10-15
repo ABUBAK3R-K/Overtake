@@ -40,7 +40,7 @@ FastF1 / OpenF1 (raw data, ~60-70 races, 15+ circuits)
                                          FastAPI backend (both lanes expose endpoints)
                                                        │
                                                        ▼
-                                    React + Plotly Dashboard — see Section 10 for design brief
+                                    React dashboard (Vite build) — see Section 10 for what was built
 ```
 
 ---
@@ -56,7 +56,7 @@ FastF1 / OpenF1 (raw data, ~60-70 races, 15+ circuits)
 | RL | Stable-Baselines3 (PPO/DQN) against the project's own Monte Carlo simulator as environment |
 | Simulation | Python + NumPy |
 | Backend | FastAPI |
-| Frontend | React + TypeScript + Plotly |
+| Frontend | React + TypeScript (Vite), Tailwind v4, shadcn/Radix, Motion, TanStack Query/Table/Virtual, Zustand, React Router; charts in visx + d3 and uPlot (Plotly removed). See Section 10 |
 | Packaging | Docker + docker-compose; cloud target TBD per `PRD.md` Section 13 |
 | Testing | pytest |
 
@@ -211,6 +211,20 @@ Re-runs all three strategy engines at multiple real decision points across the f
 | `GET /api/corner-analysis/{race_id}/{driver}/{lap}` | per-corner time-loss breakdown |
 | `GET /api/backtest/{race_id}` | all-three-engines comparison table |
 
+Additive endpoints added for the dashboard (the contract rows above are unchanged):
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/replay/{race_id}/frames?from_lap&to_lap` | Compact `RaceState`s for a lap range, each built as of its own lap |
+| `GET /api/strategy/{race_id}/{lap}/stream` | The strategy response as server-sent events, with `progress` {phase, laps done of laps left} first |
+| `GET /api/simulation/{race_id}/{lap}/stream?sims&seed&batch` | Monte Carlo for every candidate plan, merged results after each batch |
+| `GET /api/tyre/{race_id}/{driver}/{lap}/curves?model=xgboost\|bayes` | Wear curves; the Bayesian model adds a 90% range |
+| `GET /api/telemetry-trace/{race_id}/{driver}/{lap}` | Speed, throttle, brake, gear and running gap vs the fastest lap so far |
+| `GET /api/reveal/{race_id}/{driver}?after_lap` | What really happened after a lap; the only endpoint past the spoiler boundary, called only from "Reveal what happened" |
+| `GET /api/track/{race_id}`, `/api/race/{race_id}/drivers`, `/api/library`, `/api/capabilities` | Circuit outline, drivers with team colours, the race library, which optional models are on disk |
+
+Streams stop when the client disconnects. Engines take an optional `progress` callback (default `None`, results unchanged).
+
 ### 6.14 Frontend / Dashboard
 Six views — **Race, Strategy, Simulation, Tyre, Driver/Corner, Model** — each fetching its own endpoint(s). The Strategy and Simulation views additionally expose the three-engine toggle (FR-7). Built to the design brief in Section 10, not a default component-library look.
 
@@ -237,22 +251,26 @@ The GNN model, RL engine, and game-theoretic strategy were previously documented
 
 ---
 
-## 10. Design Brief — "Pit Wall"
+## 10. Dashboard design, as built
 
-The dashboard should read as a purpose-built motorsport tool, not a generic admin panel. Ground every choice in the actual visual vernacular of F1 timing screens and pit-wall software, which already has a distinctive, information-dense language — use it rather than defaulting to generic SaaS-dashboard conventions.
+The full plan, the critique that changed it, and every decision since are in `docs/ui-design-plan.md` and `docs/ui-design-log.md`. This section is the summary to hold future changes against.
 
-**Color** — a graphite/asphalt base, not pure black, with color used *functionally*, not decoratively:
-- Base surfaces: `#15171C` (background), `#1E212A` (panel), `#2A2E38` (dividers)
-- Text: `#E8E9ED` (primary), `#8B90A0` (secondary)
-- Tyre compounds (the FIA's actual colors — real information, not decoration): Soft `#DA291C`, Medium `#FFD100`, Hard `#F0F0F0`, Intermediate `#43B02A`, Wet `#0067B1`
-- Timing deltas (real timing-screen convention, don't invent a fourth meaning): purple `#9B30FF` fastest overall, green `#3CB878` personal best
+**What it is for.** Someone who is not an F1 insider should understand the product in ten seconds and explore without a manual; an analyst gets the dense data one click beneath. Plain-language layers on top, numbers underneath.
 
-**Type** — one grotesk/sans for UI chrome; monospace used *only* for tabular numeric data (lap times, gaps, deltas) where digit alignment genuinely helps scanning — never as ambient label styling.
+**The one memorable thing: the call.** A pit board, the only inverted surface in the product (cool white `#EEF3F4` in the dark theme, Tarmac in the light one): no radius, the focus driver's team colour down its left edge, the lap stamped in the corner. It speaks in one serif sentence (Newsreader at a mid optical size), then three figures, then a plain confidence statement with a three-step meter. Everything else stays quiet so it lands.
 
-**Layout** — reject the symmetric card grid. Model it on an actual pit wall: a persistent, dense timing-tower strip (position / driver / gap / tyre swatch) anchoring one edge, a large central focus area for the active view, and a strategy panel styled like a radioed-in call — bordered, timestamped, high-contrast — since that recommendation is the one moment the whole product exists to deliver.
+**Colour.** Base Tarmac `#10202B` (petrol ink, chosen over the brief's `#0F1B2D` because that measured as Tailwind's slate-900), panels `#172C3A`, text `#E9EFF2` / `#97AAB7`. A designed light theme ("day paddock", Concrete `#E4EAEE`). The interactive accent is the selected driver's team colour (FastF1's per-season constants), lightened or darkened in OKLCH until it holds 3:1 on the surface it sits on. Reserved colours are never decorative and never reused: tyre compounds (always a dark disc with a compound band and letter, as Pirelli marks them), timing purple and green (text and lines only), and amber/red flags (always a flag shape with words). Lost time is never red.
 
-**Spend boldness once** — the strategy panel is the one place to be visually loud. Timing tower, charts, and navigation stay quiet and legible around it.
+**Type.** Instrument Sans for everything (its width axis gives the timing tower and timeline a condensed cut; its figures are tabular by default), Newsreader for the strategist voice only. No monospace, sentence case everywhere, no tracked caps.
 
-**Explicitly avoid:** cream background + serif + terracotta; near-black + single neon accent as decoration; identical rounded cards with soft drop-shadows; tracked-out ALL-CAPS eyebrow labels; middle-dot-joined meta strings; monospace used as generic label flavor rather than for real tabular numbers.
+**Layout.** A rail of six views (a tab bar on phones), a top bar (race, driver, engine lens, pace model, theme, help), and a lap timeline that draws only the race so far: stints in compound colour, safety-car hatching, pit marks, and an empty dashed track for laps not yet run. Race view: timing tower, circuit map, the call with the race feed beneath. No card grid, no KPI tile rows; regions are split by 1 px rules and named by a sentence.
 
-**Before calling the dashboard done:** write the color/type tokens as actual CSS variables, check them against the "avoid" list above, build, then screenshot and self-critique against both the tokens and the avoid list — don't ship on first pass.
+**Spoiler boundary.** Nothing after the current lap is requested or shown, except through the labelled "Reveal what happened" control (Strategy and Tyre). Checked automatically by `frontend/scripts/verify.mjs`.
+
+**Motion.** Seven behaviours only: the landing entrance (the circuit draws, then the board lands), cars gliding along the track, tower rows springing to new positions, the call's figures underlining when they change, simulation histograms filling batch by batch, chart lines drawing in once, and press feedback on controls. All replaced by instant changes under reduced motion.
+
+**Honesty rules the copy follows.** Plans are compared on finishes the simulator actually measures (wins, podiums or points in 100 simulated races), never on race time, which it does not track. Wear-only arithmetic is labelled as such. Model trust numbers come from the evaluation reports at run time, not from text written once.
+
+**Explicitly avoided**, and checked before shipping: cream background with serif and terracotta; near-black with one neon accent; identical rounded cards with soft shadows; tracked-out caps eyebrows; middle-dot meta strings; monospace as label flavour; gradient washes; per-section entrance animations; arrows on buttons.
+
+**Measured** (October 2026): axe finds no WCAG 2.1 A/AA violations on any page in either theme. Lighthouse on the Race view: desktop performance 93, accessibility 100, best practices 100; mobile emulation performance 54 (client rendering on a slowed CPU; reaching 90 would need prerendering the shell).

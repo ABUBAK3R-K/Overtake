@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with th
 
 ## What this is
 
-Overtake: F1 race-strategy platform. Ingests FastF1 data into Parquet/DuckDB, trains tyre-degradation and lap-time models (XGBoost), replays a race to any lap, runs Monte Carlo simulation, recommends pit calls, and backtests them. Served by FastAPI with a static frontend (`frontend/dist`, no build step). Scope docs: `PRD.md` (what), `Design.md` (how; §5 has the locked cross-lane interfaces), `overtake-15-day-sprint-plan.md` (when), `PROJECT_STATUS.md` (current progress).
+Overtake: F1 race-strategy platform. Ingests FastF1 data into Parquet/DuckDB, trains tyre-degradation and lap-time models (XGBoost), replays a race to any lap, runs Monte Carlo simulation, recommends pit calls, and backtests them. Served by FastAPI, which also serves the dashboard: a Vite + React + TypeScript app in `frontend/`, built into `frontend/dist` (not committed). Scope docs: `PRD.md` (what), `Design.md` (how; §5 has the locked cross-lane interfaces), `overtake-15-day-sprint-plan.md` (when), `PROJECT_STATUS.md` (current progress).
 
 ## Commands
 
@@ -19,11 +19,19 @@ python -m src.ingestion.run_ingestion --force         # rebuild existing
 python -m src.models.tyre                    # retrain the served RoutedTyreModel (all races)
 python scripts/run_tyre_eval.py              # score the frozen tyre test set (do this once, not for tuning)
 python -m src.models.lap_time                # retrain lap-time model
+python -m src.models.tyre_bayes              # fit + save the Bayesian tyre model the Tyre view's "with a range" uses
 python scripts/validate_dataset.py           # writes configs/race_tags.json + data/processed/dataset_report.md
 python scripts/build_race_list.py            # regenerates configs/races.toml
+python scripts/build_track_outlines.py       # circuit outlines for the dashboard map (resumable, ~30 s/race, needs data/cache)
+python scripts/build_team_colors.py          # configs/team_colors.json from FastF1's per-season constants
 python -m pytest tests
 python -m pytest tests/test_leakage.py::test_name   # single test
-uvicorn backend.main:app --reload            # API + dashboard
+uvicorn backend.main:app --reload            # API + dashboard (serves frontend/dist)
+cd frontend && npm install && npm run build  # build the dashboard; needed before uvicorn serves it
+cd frontend && npm run dev                   # dashboard dev server on :5173, proxies /api to :8000
+cd frontend && node scripts/verify.mjs       # a11y (axe), spoiler-boundary, keyboard and URL checks against :8000
+cd frontend && node scripts/shots.mjs "/2023_bahrain/race?lap=20"   # screenshots at 1440/1024/390, both themes
+cd frontend && ./scripts/shots-all.sh        # every view at every width in both themes (slow: runs real engines)
 ```
 
 ## Commit rule
@@ -40,7 +48,8 @@ Pipeline: `src/ingestion` → Parquet (`data/processed/<table>/<race_id>.parquet
 - **Ingestion** (`run_ingestion.py`): tables are `races, laps, tyres, telemetry, weather, race_control, pit_stops`. Bump `SCHEMA_VERSION` when a table's columns/meaning change so stale races re-ingest (tracked in `data/processed/manifest.json`). Handles retries and FastF1's 500 calls/hour limit (sleeps on rate limit); any new download must stay resumable. FastF1 cache lives in `data/cache/` (large).
 - **Tyre model evaluation.** `configs/tyre_split.toml` is a frozen split (14 test races incl. 3 wet; Monaco/Monza/Baku held out in every era). Never tune on it or regenerate it; use the inner CV helpers in `src/evaluation/tyre_eval.py`. The served model is `RoutedTyreModel` (circuit-aware for seen circuits, circuit-agnostic for unseen; `track_temp` deliberately ignored). Wet-race numbers are unreliable (dry-compound laps only).
 - **Model config** lives in `configs/models.toml`; changing it changes predictions the decision lane consumes, so retrain and note it in `PROJECT_STATUS.md`.
-- Planned but not yet built per Design.md: GNN lap-time model, game-theory and RL strategy engines, corner analysis, `?engine=`/`?model=` API params.
+- **Dashboard** (`frontend/`): design plan and critique in `docs/ui-design-plan.md`, decisions log in `docs/ui-design-log.md`. Global state (race, lap, driver, engine, pace model, view) lives in a Zustand store mirrored to the URL (`/:raceId/:view?lap=&driver=&engine=&model=`). The call and Strategy view stream engine progress (`/api/strategy/.../stream`, server-sent events; streams stop when the client leaves). The simulator's `expected_time`/`final_times` are gaps to the leader, not race times: never present them as "seconds quicker to the flag". Spoiler boundary: the UI never requests a lap after the current one (`useFrame`/`useBackfillFrames` in `src/lib/queries.ts`; checked by `scripts/verify.mjs`). Reserved colours (tyres, timing purple/green, flags) are never reused for anything else.
+- The GNN lap-time model has code but no trained checkpoint (`?model=gnn` answers 503; train with `python -m src.models.lap_time_gnn`), and GRU/GNN held-out scoring (`scripts/run_lap_time_eval.py`) has not been run.
 
 ## Working agreements (from memory)
 

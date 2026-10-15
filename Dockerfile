@@ -1,4 +1,5 @@
 # Overtake: API + pit-wall dashboard in one image (Design.md Section 8).
+# Two stages: Node builds the dashboard, Python serves it with the API.
 #
 # Bakes in the processed race tables (data/processed, ~16 MB) and the trained
 # models (data/models, ~5 MB), so the image runs with no network and no
@@ -8,6 +9,16 @@
 #   docker build -t overtake .
 #   docker run -p 8000:8000 overtake        # http://localhost:8000
 
+# Stage 1: build the dashboard (frontend/, Vite + React) into frontend/dist.
+FROM node:22-slim AS frontend
+ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+WORKDIR /frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run build
+
+# Stage 2: the API, serving the built dashboard at /.
 FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -30,7 +41,7 @@ RUN pip install --index-url https://download.pytorch.org/whl/cpu torch==2.14.0 \
 COPY configs ./configs
 COPY src ./src
 COPY backend ./backend
-COPY frontend ./frontend
+COPY --from=frontend /frontend/dist ./frontend/dist
 COPY data/processed ./data/processed
 COPY data/models ./data/models
 
