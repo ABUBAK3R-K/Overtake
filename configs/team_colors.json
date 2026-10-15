@@ -1,0 +1,87 @@
+{
+ "2018": {
+  "Ferrari": "#dc0000",
+  "Force India": "#f596c8",
+  "Haas F1 Team": "#828282",
+  "McLaren": "#ff8000",
+  "Mercedes": "#00d2be",
+  "Racing Point": "#f596c8",
+  "Red Bull Racing": "#1e41ff",
+  "Renault": "#fff500",
+  "Sauber": "#9b0000",
+  "Toro Rosso": "#469bff",
+  "Williams": "#ffffff"
+ },
+ "2019": {
+  "Alfa Romeo Racing": "#9b0000",
+  "Ferrari": "#dc0000",
+  "Haas F1 Team": "#bd9e57",
+  "McLaren": "#ff8700",
+  "Mercedes": "#00d2be",
+  "Racing Point": "#f596c8",
+  "Red Bull Racing": "#1e41ff",
+  "Renault": "#fff500",
+  "Toro Rosso": "#469bff",
+  "Williams": "#ffffff"
+ },
+ "2020": {
+  "Alfa Romeo Racing": "#9b0000",
+  "AlphaTauri": "#ffffff",
+  "Ferrari": "#dc0000",
+  "Haas F1 Team": "#787878",
+  "McLaren": "#ff8700",
+  "Mercedes": "#00d2be",
+  "Racing Point": "#f596c8",
+  "Red Bull Racing": "#1e41ff",
+  "Renault": "#fff500",
+  "Williams": "#0082fa"
+ },
+ "2021": {
+  "Alfa Romeo Racing": "#900000",
+  "AlphaTauri": "#2b4562",
+  "Alpine": "#0090ff",
+  "Aston Martin": "#006f62",
+  "Ferrari": "#dc0004",
+  "Haas F1 Team": "#ffffff",
+  "McLaren": "#ff9800",
+  "Mercedes": "#00d2be",
+  "Red Bull Racing": "#0600ef",
+  "Williams": "#005aff"
+ },
+ "2022": {
+  "Alfa Romeo": "#b12039",
+  "AlphaTauri": "#4e7c9b",
+  "Alpine": "#2293d1",
+  "Aston Martin": "#2d826d",
+  "Ferrari": "#ed1c24",
+  "Haas F1 Team": "#b6babd",
+  "McLaren": "#f58020",
+  "Mercedes": "#6cd3bf",
+  "Red Bull Racing": "#1e5bc6",
+  "Williams": "#37bedd"
+ },
+ "2023": {
+  "Alfa Romeo": "#c92d4b",
+  "AlphaTauri": "#5e8faa",
+  "Alpine": "#2293d1",
+  "Aston Martin": "#358c75",
+  "Ferrari": "#f91536",
+  "Haas F1 Team": "#b6babd",
+  "McLaren": "#f58020",
+  "Mercedes": "#6cd3bf",
+  "Red Bull Racing": "#3671c6",
+  "Williams": "#37bedd"
+ },
+ "2024": {
+  "Alpine": "#0093cc",
+  "Aston Martin": "#229971",
+  "Ferrari": "#e8002d",
+  "Haas F1 Team": "#b6babd",
+  "Kick Sauber": "#52e252",
+  "McLaren": "#ff8000",
+  "Mercedes": "#27f4d2",
+  "RB": "#6692ff",
+  "Red Bull Racing": "#3671c6",
+  "Williams": "#64c4ff"
+ }
+}
