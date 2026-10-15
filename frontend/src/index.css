@@ -1,0 +1,268 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/instrument-sans/standard.css";
+@import "@fontsource-variable/newsreader/opsz.css";
+
+/* Tokens: docs/ui-design-plan.md Section 3. Dusk is the default theme;
+   day paddock is opt-in via <html data-theme="light">. */
+
+@custom-variant dark (&:where(:root:not([data-theme="light"]) *));
+@custom-variant day (&:where([data-theme="light"] *));
+@custom-variant reduced (@media (prefers-reduced-motion: reduce));
+
+:root {
+  /* Base, dusk */
+  --tarmac: #10202b;
+  --pitwall: #172c3a;
+  --raised: #1f3849;
+  --gantry: #2d4759;
+  --edge: #647a8a;
+  --text: #e9eff2;
+  --text-2: #97aab7;
+
+  /* The call: always the opposite of the room */
+  --call-bg: #eef3f4;
+  --call-ink: #10202b;
+  --call-ink-2: #4a5e6b;
+  --call-rule: #c3cfd7;
+
+  /* Reserved functional colours. Fills are canonical; *-ink are the
+     legible variants for text and lines on this theme's panels. */
+  --soft: #da291c;
+  --medium: #ffd100;
+  --hard: #f0f0f0;
+  --inter: #43b02a;
+  --wet: #0067b1;
+  --soft-ink: #ea675d;
+  --medium-ink: #ffd100;
+  --hard-ink: #f0f0f0;
+  --inter-ink: #43b02a;
+  --wet-ink: #0094fe;
+  --purple: #9b30ff;
+  --purple-ink: #b76bff;
+  --green: #3cb878;
+  --green-ink: #3cb878;
+  --flag-yellow: #ffb000;
+  --flag-yellow-ink: #ffb000;
+  --flag-red: #e10600;
+  --flag-red-ink: #ff524d;
+  --chip-ring: #e9eff2;
+  --chip-letter-on-light: #10202b;
+
+  /* Driver accent; set at runtime from the team colour (lib/accent.ts) */
+  --drv: var(--text-2);
+  --drv-raw: var(--text-2);
+
+  /* shadcn semantic variables mapped onto the tokens */
+  --background: var(--tarmac);
+  --foreground: var(--text);
+  --card: var(--pitwall);
+  --card-foreground: var(--text);
+  --popover: var(--raised);
+  --popover-foreground: var(--text);
+  --primary: var(--text);
+  --primary-foreground: var(--tarmac);
+  --secondary: var(--raised);
+  --secondary-foreground: var(--text);
+  --muted: var(--raised);
+  --muted-foreground: var(--text-2);
+  --accent: var(--raised);
+  --accent-foreground: var(--text);
+  --destructive: var(--flag-red-ink);
+  --border: var(--gantry);
+  --input: var(--edge);
+  --ring: var(--drv);
+  --radius: 6px;
+
+  --shadow-float: 0 12px 32px -8px rgb(4 10 16 / 0.55), 0 0 0 1px var(--gantry);
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --tarmac: #e4eaee;
+  --pitwall: #f6f8f9;
+  --raised: #ffffff;
+  --gantry: #c3cfd7;
+  --edge: #7f919d;
+  --text: #12212c;
+  --text-2: #4a5e6b;
+
+  --call-bg: #10202b;
+  --call-ink: #eef3f4;
+  --call-ink-2: #a9bac6;
+  --call-rule: #2d4759;
+
+  /* Checked at 4.5:1 against Concrete, the darkest light surface */
+  --soft-ink: #ca261a;
+  --medium-ink: #7d6600;
+  --hard-ink: #696969;
+  --inter-ink: #2e781d;
+  --wet-ink: #0067b1;
+  --purple-ink: #911cff;
+  --green-ink: #27774d;
+  --flag-yellow-ink: #8c6100;
+  --flag-red-ink: #d40600;
+  --chip-ring: #12212c;
+
+  --shadow-float: 0 12px 32px -8px rgb(18 33 44 / 0.22), 0 0 0 1px var(--gantry);
+  color-scheme: light;
+}
+
+@theme inline {
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader Variable", Georgia, serif;
+  --font-heading: var(--font-sans);
+
+  --color-tarmac: var(--tarmac);
+  --color-pitwall: var(--pitwall);
+  --color-raised: var(--raised);
+  --color-gantry: var(--gantry);
+  --color-edge: var(--edge);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-call-bg: var(--call-bg);
+  --color-call-ink: var(--call-ink);
+  --color-call-ink-2: var(--call-ink-2);
+  --color-call-rule: var(--call-rule);
+  --color-drv: var(--drv);
+  --color-purple-ink: var(--purple-ink);
+  --color-green-ink: var(--green-ink);
+  --color-flag-yellow: var(--flag-yellow);
+  --color-flag-yellow-ink: var(--flag-yellow-ink);
+  --color-flag-red: var(--flag-red);
+  --color-flag-red-ink: var(--flag-red-ink);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Radius by role (plan 3.6) */
+  --radius-panel: 3px;
+  --radius-control: 6px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+
+  --shadow-float: var(--shadow-float);
+
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    @apply font-sans;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-background text-foreground;
+    line-height: 1.43;
+    font-feature-settings: "tnum" 1;
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 2px solid var(--drv);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--drv) 40%, transparent);
+  }
+}
+
+@layer components {
+  /* Type roles (plan 3.5) */
+  .t-call {
+    font-family: var(--font-serif);
+    font-variation-settings: "opsz" 24;
+    font-weight: 450;
+    font-size: 2rem;
+    line-height: 1.19;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .t-voice {
+    font-family: var(--font-serif);
+    font-variation-settings: "opsz" 16;
+    font-size: 1.125rem;
+    line-height: 1.55;
+    max-width: 64ch;
+    text-wrap: pretty;
+  }
+  .t-title {
+    font-size: 1.5714rem; /* 22px */
+    line-height: 1.27;
+    font-weight: 600;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+  .t-section {
+    font-size: 1.0714rem; /* 15px */
+    line-height: 1.33;
+    font-weight: 600;
+  }
+  .t-small {
+    font-size: 0.8929rem; /* 12.5px */
+    line-height: 1.28;
+    font-weight: 500;
+  }
+  .t-condensed {
+    font-stretch: 82%;
+  }
+  .t-figure {
+    font-size: 2rem;
+    line-height: 1;
+    font-weight: 600;
+    font-stretch: 88%;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* Motion: replace movement with instant changes when asked */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The call: a changed figure underlines itself briefly (brief §7, item 4) */
+@keyframes call-flash {
+  0% { transform: scaleX(0); opacity: 1; }
+  25% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+
+/* Chart lines draw in once when a view opens (brief §7, item 6). Paths set pathLength="1". */
+.draw-once {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw-once 0.9s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+}
+@keyframes draw-once {
+  to { stroke-dashoffset: 0; }
+}
