@@ -3,6 +3,11 @@
 from fastapi.testclient import TestClient
 import pytest
 
+from src.ingestion.storage import table_exists
+
+# A clean checkout (CI) has no ingested races: data/processed is gitignored.
+needs_data = pytest.mark.skipif(not table_exists("races", "2023_bahrain"), reason="needs ingested race data")
+
 from backend.main import app, frontend_dist
 
 client = TestClient(app)
@@ -120,6 +125,7 @@ def test_replay_frames_stop_at_to_lap():
     assert client.get("/api/replay/2023_bahrain/frames?from_lap=9&to_lap=4").status_code == 422
 
 
+@needs_data
 def test_race_drivers_have_team_colours():
     response = client.get("/api/race/2023_bahrain/drivers")
     assert response.status_code == 200
@@ -129,6 +135,7 @@ def test_race_drivers_have_team_colours():
     assert client.get("/api/race/not_a_race/drivers").status_code == 404
 
 
+@needs_data
 def test_track_outline_and_fallback():
     outline = client.get("/api/track/2023_bahrain").json()
     assert len(outline["points"]) == 480 and outline["corners"]
@@ -182,6 +189,7 @@ def test_simulation_stream_fills_in_by_batch():
         assert len(plan["gap_counts"]) == len(last["gap_edges"]) - 1
 
 
+@needs_data
 def test_tyre_curves_both_models():
     bayes = client.get("/api/tyre/2023_bahrain/VER/20/curves?model=bayes").json()
     assert set(bayes["curves"]) == {"SOFT", "MEDIUM", "HARD"}
@@ -192,12 +200,14 @@ def test_tyre_curves_both_models():
     assert "lo" not in xgb["curves"]["SOFT"][10]  # a point estimate: no invented range
 
 
+@needs_data
 def test_reveal_returns_only_what_came_after():
     r = client.get("/api/reveal/2023_bahrain/VER?after_lap=20").json()
     assert all(s["lap"] > 20 for s in r["stops"])
     assert r["final_position"] == 1 and r["finished"]
 
 
+@needs_data
 def test_capabilities_match_what_is_on_disk():
     from src.models.lap_time_gnn import MODEL_DIR
     caps = client.get("/api/capabilities").json()

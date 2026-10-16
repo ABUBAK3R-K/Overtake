@@ -1,0 +1,69 @@
+name: ci
+
+on:
+  push:
+    branches: [main, era-upgrade]
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install (CPU-only torch first, as in the Dockerfile)
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.14.0
+          pip install -r requirements.txt
+      # data/processed and data/models are gitignored, so a clean checkout has no race data.
+      # Tests that need ingested races skip themselves (table_exists); the rest run for real.
+      - name: Test suite
+        run: python -m pytest tests -q -p no:cacheprovider
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - run: npx tsc --noEmit
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The Dockerfile COPYs data/processed and data/models, which are not in git.
+      # Create them empty so the build itself (both stages, pip, npm) is verified; the
+      # image then has no data, which is fine for a build check.
+      - run: mkdir -p data/processed data/models
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: overtake:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Container boots and answers /api/health
+        run: |
+          docker run -d --name overtake -p 8000:8000 overtake:ci
+          for i in $(seq 1 40); do
+            curl -fsS http://localhost:8000/api/health && exit 0
+            sleep 3
+          done
+          docker logs overtake
+          exit 1

@@ -4,6 +4,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from src.ingestion.storage import table_exists
+
+# A clean checkout (CI) has no ingested races: data/processed is gitignored.
+needs_data = pytest.mark.skipif(not table_exists("races", "2023_bahrain"), reason="needs ingested race data")
+
 from src.preprocessing.leakage import LeakageError, as_of_lap
 from src.simulation.replay import ReplaySession, _build_from_dfs, build_state_at_lap
 from src.simulation.state import RaceState
@@ -261,6 +266,7 @@ def test_replay_session_seek_and_step():
     assert [s.lap for s in gen_laps] == [1, 2, 3, 4]
 
 
+@needs_data
 def test_red_flag_lap_is_labelled_red_flag_but_keeps_safety_car():
     """2023 Australia lap 8: track_status codes include SC (4) and red flag (5).
     The label must say red flag; safety_car stays True so the simulator's
