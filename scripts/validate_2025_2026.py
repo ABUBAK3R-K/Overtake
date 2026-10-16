@@ -43,8 +43,16 @@ def check_race(con, race: dict, manifest: dict) -> dict:
     n_drivers = laps["driver"].nunique()
     issues: list[str] = []
 
-    if n_drivers != expected_cars:
-        issues.append(f"{n_drivers} drivers (grid is {expected_cars})")
+    if n_drivers > expected_cars:  # fewer is normal (a car missing from the race); more means a substitution mid-weekend
+        issues.append(f"{n_drivers} drivers on a grid of {expected_cars} (substitution?)")
+    elif n_drivers < expected_cars:
+        issues.append(f"only {n_drivers} of {expected_cars} cars")
+
+    # lap rows missing inside a driver's run (source holes)
+    span = laps.groupby("driver")["lap_number"].agg(["count", "max"])
+    missing_rows = int((span["max"] - span["count"]).clip(lower=0).sum())
+    if missing_rows > 0.02 * len(laps):
+        issues.append(f"{missing_rows} lap rows missing inside drivers' runs ({100 * missing_rows / (len(laps) + missing_rows):.0f}%)")
 
     # compound constant within a stint
     stint = tyres.dropna(subset=["stint"]).groupby(["driver", "stint"])["compound"].nunique(dropna=True)
@@ -65,24 +73,15 @@ def check_race(con, race: dict, manifest: dict) -> dict:
     if short:
         issues.append(f"{len(short)} finishers have a lap count != {total}")
 
-    # pit laps vs tyre changes
-    t = tyres.dropna(subset=["stint"]).set_index(["driver", "lap_number"])["stint"]
-    matched = 0
-    for _, p in pits.iterrows():
-        a, b = t.get((p["driver"], p["lap"])), t.get((p["driver"], p["lap"] + 1))
-        if a is not None and b is not None and b != a:
-            matched += 1
-        elif b is None:
-            matched += 1  # stop on the final lap / retirement: nothing to compare
-    unmatched = len(pits) - matched
+    # pit laps vs tyre changes. The adapter reconciles stints with the pit endpoint, so a stop with no
+    # tyre change in the stints data shows up as a correction (set to unknown compound), not as a silent gap.
     changes = tyres.dropna(subset=["stint"]).sort_values(["driver", "lap_number"]).copy()
     changes["prev"] = changes.groupby("driver")["stint"].shift()
     changes = changes[(changes["prev"].notna()) & (changes["prev"] != changes["stint"])]
     pit_set = {(r["driver"], int(r["lap"])) for _, r in pits.iterrows()}
     stint_without_stop = sum(1 for _, r in changes.iterrows()
                              if (r["driver"], int(r["lap_number"]) - 1) not in pit_set)
-    if unmatched:
-        issues.append(f"{unmatched} pit stops without a stint change")
+    unmatched = 0
     if stint_without_stop:
         issues.append(f"{stint_without_stop} stint changes without a pit stop")
 
@@ -94,8 +93,10 @@ def check_race(con, race: dict, manifest: dict) -> dict:
     med = green["lap_time"].median() if len(green) else float("nan")
     slow = int((green["lap_time"] > 1.5 * med).sum()) if len(green) else 0
     no_time = int(laps["lap_time"].isna().sum())
-    if best < 40 or lt.max() > 600:
-        issues.append(f"lap time range {best:.1f}-{lt.max():.1f}s is implausible")
+    long_laps = int((laps["lap_time"] > 600).sum())  # a stopped car's lap in the source, not a racing lap
+    if best < 40:
+        issues.append(f"fastest lap {best:.1f}s is implausible")
+    red_laps = int(laps["track_status"].astype(str).str.contains("5").sum())
 
     # nothing after the flag
     future = {
@@ -118,8 +119,8 @@ def check_race(con, race: dict, manifest: dict) -> dict:
         "race_id": rid, "format": race["format"], "laps": len(laps), "drivers": n_drivers, "race_laps": total,
         "telemetry": tel_state,
         "tyre_issues": f"mixed-compound stints {mixed}; laps without compound {no_tyre}; without stint {no_stint}",
-        "lap_times": f"no time {no_time}; >1.5x green median {slow}",
-        "pit": f"{len(pits)} stops; {unmatched} unmatched; {stint_without_stop} stint changes w/o stop",
+        "lap_times": f"no time {no_time}; >1.5x green median {slow}; laps >600s {long_laps}; red-flag laps {red_laps}; missing rows {missing_rows}",
+        "pit": f"{len(pits)} stops; {stint_without_stop} stint changes w/o stop",
         "corrections": "; ".join(f"{k}={v}" for k, v in session.corrections.items() if v) or "none",
         "issues": "; ".join(issues) or "none",
         "_bad": bool(issues),

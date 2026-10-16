@@ -27,18 +27,20 @@ def _classify_event_type(message: str, category: str, flag: str) -> str:
     cat = str(category).upper() if category is not None else ""
     flg = str(flag).upper() if flag is not None else ""
 
-    if "SAFETY CAR DEPLOYED" in msg or "SAFETY CAR IN THIS LAP" in msg or (cat == "SAFETYCAR" and "VIRTUAL" not in msg):
-        return "SAFETY_CAR"
-    elif "VIRTUAL SAFETY CAR" in msg or "VSC" in msg or (cat == "SAFETYCAR" and "VIRTUAL" in msg):
+    # "CHEQUERED FLAG" contains the letters "RED FLAG": test for it before any red-flag rule.
+    if "CHEQUERED" in msg or flg == "CHEQUERED":
+        return "CHEQUERED_FLAG"
+    # Likewise "VIRTUAL SAFETY CAR DEPLOYED" contains "SAFETY CAR DEPLOYED": virtual first.
+    if "VIRTUAL SAFETY CAR" in msg or "VSC DEPLOYED" in msg or "VSC ENDING" in msg or (cat == "SAFETYCAR" and "VIRTUAL" in msg):
         return "VIRTUAL_SAFETY_CAR"
+    elif "SAFETY CAR DEPLOYED" in msg or "SAFETY CAR IN THIS LAP" in msg or cat == "SAFETYCAR":
+        return "SAFETY_CAR"
     elif "RED FLAG" in msg or flg == "RED":
         return "RED_FLAG"
     elif "YELLOW" in msg or flg == "YELLOW" or flg == "DOUBLE YELLOW":
         return "YELLOW_FLAG"
     elif "CLEAR" in msg or "GREEN" in msg or flg == "GREEN" or "TRACK CLEAR" in msg:
         return "TRACK_CLEAR"
-    elif "CHEQUERED" in msg or flg == "CHEQUERED":
-        return "CHEQUERED_FLAG"
     return "OTHER"
 
 

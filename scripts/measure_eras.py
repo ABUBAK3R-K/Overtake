@@ -98,7 +98,14 @@ def pit_losses(race_id: str, laps: pd.DataFrame, pits: pd.DataFrame) -> pd.DataF
         st = f"{a['track_status']}{b['track_status']}"
         if "5" in st:
             continue
-        kind = "sc" if any(c in st for c in "46") else ("green" if set(st) <= {"1", "2"} else None)
+        sa, sb = set(str(a["track_status"])), set(str(b["track_status"]))
+        neutral = {"4", "6", "7", "2"}  # a stop is a neutralised-race stop only if BOTH laps were fully neutralised
+        if sa <= neutral and sb <= neutral and (sa & {"4", "6", "7"}) and (sb & {"4", "6", "7"}):
+            kind = "vsc" if not ((sa | sb) & {"4"}) else "sc"
+        elif set(st) <= {"1", "2"}:
+            kind = "green"
+        else:
+            kind = None  # partly neutralised laps mix two regimes; left out rather than averaged in
         if kind is None:
             continue
         loss = (a["lap_time"] - field[L]) + (b["lap_time"] - field[L + 1]) - 2 * offset.get(d, 0.0)
@@ -162,10 +169,44 @@ def main() -> None:
         doc += [f"### Pit loss", "", f"{len(pl)} usable stops of {raw_n} (others: red flag, penalties, damage or outside 5-60 s).", "",
                 "| stops | n | mean s | 95% CI |", "|---|---|---|---|"]
         out["pit_loss"] = {}
-        for kind, label in (("green", "green"), ("sc", "safety_car")):
-            sub = pl[pl["kind"] == kind]
+        for kind, label in (("green", "green"), (("sc", "vsc"), "safety_car")):
+            sub = pl[pl["kind"].isin(kind if isinstance(kind, tuple) else (kind,))]
+            if label == "safety_car":
+                # Stops in one safety-car period share conditions and the loss is heavy-tailed and bimodal (cars
+                # held in the pit lane, a period ending mid-lap), so the unit is the RACE: the median stop loss per
+                # race, averaged over races, with the interval taken over races.
+                per = sub.groupby("race_id")["loss"].agg(["median", "count"])
+                per = per[per["count"] >= 2]
+                units, weights = per["median"].to_numpy(), per["count"].to_numpy()
+                pooled, ci = mean_ci(units)
+                n_units = len(units)
+                doc.append(f"| {label} (mean of per-race medians) | {len(sub)} stops in {n_units} races | {pooled:.2f} | {ci[0]:.2f} to {ci[1]:.2f} |")
+                for part in ("sc", "vsc"):
+                    q = sub[sub["kind"] == part]
+                    pr = q.groupby("race_id")["loss"].agg(["median", "count"])
+                    pr = pr[pr["count"] >= 2]
+                    if len(pr):
+                        m_, c_ = mean_ci(pr["median"].to_numpy())
+                        doc.append(f"| &nbsp;&nbsp;of which {part} | {len(q)} stops in {len(pr)} races | {m_:.2f} | {c_[0]:.2f} to {c_[1]:.2f} |")
+                doc.append(f"| &nbsp;&nbsp;stop-level spread | 10th / 50th / 90th pct | {sub['loss'].quantile(.1):.1f} / {sub['loss'].median():.1f} / {sub['loss'].quantile(.9):.1f} | |")
+                by_circ = {c: g for c, g in per.join(sub.groupby("race_id")["loss"].size().rename("n_stops")).groupby(per.index.map(circuit_of))}
+                circuits = {}
+                for c, g in by_circ.items():
+                    if len(g) < 2:
+                        continue
+                    m, cci = mean_ci(g["median"].to_numpy(), boot=1000)
+                    circuits[c] = {"value": round(shrink(m, len(g), pooled, k), 2), "raw": round(m, 2),
+                                   "provenance": {"kind": "measured", "n": int(len(g)), "ci95": [round(cci[0], 2), round(cci[1], 2)],
+                                                  "note": f"n = races; mean of per-race median SC/VSC stop loss, shrunk k={k:g}; weakly identified"}}
+                # Not adopted: heavy-tailed and weakly identified (stop-level 10th-90th percentile spans ~10-45 s), so the
+                # simulator keeps its flagged prior for safety-car stops. Kept here so the number is visible, with its n and CI.
+                out["pit_loss"][label] = {
+                    "measured_unadopted": {"value": round(pooled, 2),
+                                           "provenance": {"kind": "measured", "n": int(n_units), "ci95": [round(ci[0], 2), round(ci[1], 2)],
+                                                          "note": "n = races; mean of per-race median SC/VSC stop loss; NOT used by the simulator (weakly identified)"}}}
+                continue
             pooled, ci = mean_ci(sub["loss"].to_numpy())
-            doc.append(f"| {kind} (pooled) | {len(sub)} | {pooled:.2f} | {ci[0]:.2f} to {ci[1]:.2f} |")
+            doc.append(f"| {label} (pooled) | {len(sub)} | {pooled:.2f} | {ci[0]:.2f} to {ci[1]:.2f} |")
             circuits = {}
             for c, g in sub.groupby(sub["race_id"].map(circuit_of)):
                 if len(g) < MIN_STOPS_FOR_CIRCUIT:
@@ -188,9 +229,10 @@ def main() -> None:
         for r in rids:
             ev = rc[(rc.race_id == r)]
             msg = ev["message"].fillna("").str.upper()
+            vsc_n = int(msg.str.contains(r"(?:VIRTUAL SAFETY CAR|VSC) DEPLOYED").sum())  # 2026 wording: "VSC DEPLOYED"
             sc_rows.append({"race_id": r,
-                            "sc": int(msg.str.contains("SAFETY CAR DEPLOYED").sum() - msg.str.contains("VIRTUAL SAFETY CAR DEPLOYED").sum()),
-                            "vsc": int(msg.str.contains("VIRTUAL SAFETY CAR DEPLOYED").sum())})
+                            "sc": int(msg.str.contains("SAFETY CAR DEPLOYED").sum()) - int(msg.str.contains("VIRTUAL SAFETY CAR DEPLOYED").sum()),
+                            "vsc": vsc_n})
         sc = pd.DataFrame(sc_rows)
         n_races = len(sc)
         p_sc, p_vsc = float((sc["sc"] > 0).mean()), float((sc["vsc"] > 0).mean())
@@ -232,16 +274,22 @@ def main() -> None:
             hard_best = float(((wide["HARD"] < wide["MEDIUM"]) & (wide["HARD"] < wide["SOFT"])).mean()) if len(wide) else float("nan")
             # circuit vs compound: share of variance in per-(race, compound) slopes explained by each
             sl["circuit"] = sl["race_id"].map(circuit_of)
-            tot = ((sl["slope"] - sl["slope"].mean()) ** 2).sum()
-            by_c = sl.groupby("circuit")["slope"].transform("mean")
-            by_k = sl.groupby("compound")["slope"].transform("mean")
-            eta_c = float(((by_c - sl["slope"].mean()) ** 2).sum() / tot) if tot > 0 else float("nan")
-            eta_k = float(((by_k - sl["slope"].mean()) ** 2).sum() / tot) if tot > 0 else float("nan")
+            def eps2(col: str) -> float:
+                """Bias-adjusted share of variance explained by a grouping (epsilon-squared). Raw eta-squared is
+                inflated when groups are many and small (most circuits appear in 1-3 races here)."""
+                y = sl["slope"].to_numpy()
+                g = sl.groupby(col)["slope"]
+                k_, n_ = g.ngroups, len(y)
+                sst = ((y - y.mean()) ** 2).sum()
+                ssb = (g.transform("mean").to_numpy() - y.mean()) ** 2
+                ssb = ssb.sum()
+                msw = (sst - ssb) / max(n_ - k_, 1)
+                return float(max((ssb - (k_ - 1) * msw) / sst, 0.0)) if sst > 0 else float("nan")
+            eta_c, eta_k = eps2("circuit"), eps2("compound")
             doc += [f"- Spread between the best and worst compound within a race: mean {rmean:.4f} s/lap per lap of age "
                     f"({rci[0]:.4f} to {rci[1]:.4f}) over {len(wide)} races.",
                     f"- Races where the hard degrades least of the three: {hard_best:.0%} of {len(wide)}.",
-                    f"- Variance of per-(race, compound) slopes explained by circuit: {eta_c:.0%}; by compound: {eta_k:.0%} "
-                    "(overlapping explanations; circuits with a single race here explain themselves, so read the circuit share as an upper bound).", ""]
+                    f"- Share of variance in per-(race, compound) slopes explained (bias-adjusted epsilon-squared): circuit {eta_c:.0%}, compound {eta_k:.0%}.", ""]
             out["_degradation"] = {"slope_by_compound": {c: {"mean": era_slope[c][0], "ci95": era_slope[c][1], "n_races": era_slope[c][2]} for c in COMPOUNDS},
                                    "within_race_spread": {"mean": rmean, "ci95": rci, "n_races": int(len(wide))},
                                    "hard_least_degrading_share": hard_best, "eta_circuit": eta_c, "eta_compound": eta_k}
@@ -285,15 +333,25 @@ def main() -> None:
     # points check from OpenF1 session_result (cached by ingestion; no new requests for these)
     doc += ["## Points check (OpenF1 session_result)", ""]
     for era_id, rids in by_era.items():
-        pts: dict[int, set] = {}
+        if era_id != "reg_2026" and not any(r.startswith("2025") for r in rids):
+            continue
+        table = list(get_era(rids[0])["points"]["race"]["value"])
+        n = hits = 0
         for r in (x for x in load_race_list() if x["race_id"] in rids and x["source"] == "openf1" and x["format"] == "race"):
             for row in of1.get("session_result", session_key=r["openf1_session_key"]):
-                if row.get("position") and not row.get("dnf") and not row.get("dsq") and row.get("points") is not None:
-                    pts.setdefault(int(row["position"]), set()).add(float(row["points"]))
-        if pts:
-            table = [sorted(pts.get(p, {0.0}))[-1] for p in range(1, 11)]
-            doc.append(f"- {get_era(rids[0]).name}: points seen for P1-P10 {table} (distinct values per position: "
-                       f"{max(len(v) for v in pts.values())} max)")
+                if not row.get("position") or row.get("dnf") or row.get("dsq") or row.get("dns") or row.get("points") is None:
+                    continue
+                pos = int(row["position"])
+                expected = table[pos - 1] if pos <= len(table) else 0.0
+                n += 1
+                hits += float(row["points"]) == expected  # fastest-lap point and penalties can differ
+        if n:
+            ci = wilson(hits, n)
+            doc.append(f"- {get_era(rids[0]).name}: {hits}/{n} classified results ({hits / n:.1%}; {ci[0]:.1%} to {ci[1]:.1%}) scored exactly "
+                       f"the table {[int(x) for x in table]} (OpenF1 session_result, 2025+ only here).")
+            measured[ERA_FILES[era_id]]["points"] = {"race": {"value": table, "provenance": {
+                "kind": "measured", "n": int(n), "ci95": [round(ci[0], 4), round(ci[1], 4)],
+                "note": "share of classified OpenF1 results (2025+) whose points equal this table"}}}
     doc.append("")
 
     for name, out in measured.items():

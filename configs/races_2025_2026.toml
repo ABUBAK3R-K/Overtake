@@ -78,6 +78,8 @@ format = "race"
 source = "openf1"
 openf1_session_key = 10033
 new_circuit = false
+exclude_from_models = true
+data_note = "OpenF1 has no lap rows for laps 2-25 for any driver (44% of laps missing) and 12 of ~35 stops"
 event_name = "Miami Grand Prix"
 why = "2025 Miami Grand Prix"
 

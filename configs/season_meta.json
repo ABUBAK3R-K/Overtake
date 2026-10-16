@@ -1,0 +1,1036 @@
+{
+ "2018": {
+  "n_drivers": 20,
+  "n_teams": 11,
+  "source": "ingested laps tables",
+  "teams": {
+   "Ferrari": {
+    "color": "#dc0000",
+    "drivers": [
+     "RAI",
+     "VET"
+    ]
+   },
+   "Force India": {
+    "color": "#f596c8",
+    "drivers": [
+     "OCO",
+     "PER"
+    ]
+   },
+   "Haas F1 Team": {
+    "color": "#828282",
+    "drivers": [
+     "GRO",
+     "MAG"
+    ]
+   },
+   "McLaren": {
+    "color": "#ff8000",
+    "drivers": [
+     "ALO",
+     "VAN"
+    ]
+   },
+   "Mercedes": {
+    "color": "#00d2be",
+    "drivers": [
+     "BOT",
+     "HAM"
+    ]
+   },
+   "Racing Point": {
+    "color": "#f596c8",
+    "drivers": [
+     "OCO",
+     "PER"
+    ]
+   },
+   "Red Bull Racing": {
+    "color": "#1e41ff",
+    "drivers": [
+     "RIC",
+     "VER"
+    ]
+   },
+   "Renault": {
+    "color": "#fff500",
+    "drivers": [
+     "HUL",
+     "SAI"
+    ]
+   },
+   "Sauber": {
+    "color": "#9b0000",
+    "drivers": [
+     "ERI",
+     "LEC"
+    ]
+   },
+   "Toro Rosso": {
+    "color": "#469bff",
+    "drivers": [
+     "GAS",
+     "HAR"
+    ]
+   },
+   "Williams": {
+    "color": "#ffffff",
+    "drivers": [
+     "SIR",
+     "STR"
+    ]
+   }
+  }
+ },
+ "2019": {
+  "n_drivers": 20,
+  "n_teams": 10,
+  "source": "ingested laps tables",
+  "teams": {
+   "Alfa Romeo Racing": {
+    "color": "#9b0000",
+    "drivers": [
+     "GIO",
+     "RAI"
+    ]
+   },
+   "Ferrari": {
+    "color": "#dc0000",
+    "drivers": [
+     "LEC",
+     "VET"
+    ]
+   },
+   "Haas F1 Team": {
+    "color": "#bd9e57",
+    "drivers": [
+     "GRO",
+     "MAG"
+    ]
+   },
+   "McLaren": {
+    "color": "#ff8700",
+    "drivers": [
+     "NOR",
+     "SAI"
+    ]
+   },
+   "Mercedes": {
+    "color": "#00d2be",
+    "drivers": [
+     "BOT",
+     "HAM"
+    ]
+   },
+   "Racing Point": {
+    "color": "#f596c8",
+    "drivers": [
+     "PER",
+     "STR"
+    ]
+   },
+   "Red Bull Racing": {
+    "color": "#1e41ff",
+    "drivers": [
+     "ALB",
+     "GAS",
+     "VER"
+    ]
+   },
+   "Renault": {
+    "color": "#fff500",
+    "drivers": [
+     "HUL",
+     "RIC"
+    ]
+   },
+   "Toro Rosso": {
+    "color": "#469bff",
+    "drivers": [
+     "ALB",
+     "GAS",
+     "KVY"
+    ]
+   },
+   "Williams": {
+    "color": "#ffffff",
+    "drivers": [
+     "KUB",
+     "RUS"
+    ]
+   }
+  }
+ },
+ "2020": {
+  "n_drivers": 21,
+  "n_teams": 10,
+  "source": "ingested laps tables",
+  "teams": {
+   "Alfa Romeo Racing": {
+    "color": "#9b0000",
+    "drivers": [
+     "GIO",
+     "RAI"
+    ]
+   },
+   "AlphaTauri": {
+    "color": "#ffffff",
+    "drivers": [
+     "GAS",
+     "KVY"
+    ]
+   },
+   "Ferrari": {
+    "color": "#dc0000",
+    "drivers": [
+     "LEC",
+     "VET"
+    ]
+   },
+   "Haas F1 Team": {
+    "color": "#787878",
+    "drivers": [
+     "GRO",
+     "MAG"
+    ]
+   },
+   "McLaren": {
+    "color": "#ff8700",
+    "drivers": [
+     "NOR",
+     "SAI"
+    ]
+   },
+   "Mercedes": {
+    "color": "#00d2be",
+    "drivers": [
+     "BOT",
+     "HAM"
+    ]
+   },
+   "Racing Point": {
+    "color": "#f596c8",
+    "drivers": [
+     "HUL",
+     "PER",
+     "STR"
+    ]
+   },
+   "Red Bull Racing": {
+    "color": "#1e41ff",
+    "drivers": [
+     "ALB",
+     "VER"
+    ]
+   },
+   "Renault": {
+    "color": "#fff500",
+    "drivers": [
+     "OCO",
+     "RIC"
+    ]
+   },
+   "Williams": {
+    "color": "#0082fa",
+    "drivers": [
+     "LAT",
+     "RUS"
+    ]
+   }
+  }
+ },
+ "2021": {
+  "n_drivers": 21,
+  "n_teams": 10,
+  "source": "ingested laps tables",
+  "teams": {
+   "Alfa Romeo Racing": {
+    "color": "#900000",
+    "drivers": [
+     "GIO",
+     "KUB",
+     "RAI"
+    ]
+   },
+   "AlphaTauri": {
+    "color": "#2b4562",
+    "drivers": [
+     "GAS",
+     "TSU"
+    ]
+   },
+   "Alpine": {
+    "color": "#0090ff",
+    "drivers": [
+     "ALO",
+     "OCO"
+    ]
+   },
+   "Aston Martin": {
+    "color": "#006f62",
+    "drivers": [
+     "STR",
+     "VET"
+    ]
+   },
+   "Ferrari": {
+    "color": "#dc0004",
+    "drivers": [
+     "LEC",
+     "SAI"
+    ]
+   },
+   "Haas F1 Team": {
+    "color": "#ffffff",
+    "drivers": [
+     "MAZ",
+     "MSC"
+    ]
+   },
+   "McLaren": {
+    "color": "#ff9800",
+    "drivers": [
+     "NOR",
+     "RIC"
+    ]
+   },
+   "Mercedes": {
+    "color": "#00d2be",
+    "drivers": [
+     "BOT",
+     "HAM"
+    ]
+   },
+   "Red Bull Racing": {
+    "color": "#0600ef",
+    "drivers": [
+     "PER",
+     "VER"
+    ]
+   },
+   "Williams": {
+    "color": "#005aff",
+    "drivers": [
+     "LAT",
+     "RUS"
+    ]
+   }
+  }
+ },
+ "2022": {
+  "n_drivers": 22,
+  "n_teams": 10,
+  "source": "ingested laps tables",
+  "teams": {
+   "Alfa Romeo": {
+    "color": "#b12039",
+    "drivers": [
+     "BOT",
+     "ZHO"
+    ]
+   },
+   "AlphaTauri": {
+    "color": "#4e7c9b",
+    "drivers": [
+     "GAS",
+     "TSU"
+    ]
+   },
+   "Alpine": {
+    "color": "#2293d1",
+    "drivers": [
+     "ALO",
+     "OCO"
+    ]
+   },
+   "Aston Martin": {
+    "color": "#2d826d",
+    "drivers": [
+     "HUL",
+     "STR",
+     "VET"
+    ]
+   },
+   "Ferrari": {
+    "color": "#ed1c24",
+    "drivers": [
+     "LEC",
+     "SAI"
+    ]
+   },
+   "Haas F1 Team": {
+    "color": "#b6babd",
+    "drivers": [
+     "MAG",
+     "MSC"
+    ]
+   },
+   "McLaren": {
+    "color": "#f58020",
+    "drivers": [
+     "NOR",
+     "RIC"
+    ]
+   },
+   "Mercedes": {
+    "color": "#6cd3bf",
+    "drivers": [
+     "HAM",
+     "RUS"
+    ]
+   },
+   "Red Bull Racing": {
+    "color": "#1e5bc6",
+    "drivers": [
+     "PER",
+     "VER"
+    ]
+   },
+   "Williams": {
+    "color": "#37bedd",
+    "drivers": [
+     "ALB",
+     "DEV",
+     "LAT"
+    ]
+   }
+  }
+ },
+ "2023": {
+  "n_drivers": 22,
+  "n_teams": 10,
+  "source": "ingested laps tables",
+  "teams": {
+   "Alfa Romeo": {
+    "color": "#c92d4b",
+    "drivers": [
+     "BOT",
+     "ZHO"
+    ]
+   },
+   "AlphaTauri": {
+    "color": "#5e8faa",
+    "drivers": [
+     "DEV",
+     "LAW",
+     "RIC",
+     "TSU"
+    ]
+   },
+   "Alpine": {
+    "color": "#2293d1",
+    "drivers": [
+     "GAS",
+     "OCO"
+    ]
+   },
+   "Aston Martin": {
+    "color": "#358c75",
+    "drivers": [
+     "ALO",
+     "STR"
+    ]
+   },
+   "Ferrari": {
+    "color": "#f91536",
+    "drivers": [
+     "LEC",
+     "SAI"
+    ]
+   },
+   "Haas F1 Team": {
+    "color": "#b6babd",
+    "drivers": [
+     "HUL",
+     "MAG"
+    ]
+   },
+   "McLaren": {
+    "color": "#f58020",
+    "drivers": [
+     "NOR",
+     "PIA"
+    ]
+   },
+   "Mercedes": {
+    "color": "#6cd3bf",
+    "drivers": [
+     "HAM",
+     "RUS"
+    ]
+   },
+   "Red Bull Racing": {
+    "color": "#3671c6",
+    "drivers": [
+     "PER",
+     "VER"
+    ]
+   },
+   "Williams": {
+    "color": "#37bedd",
+    "drivers": [
+     "ALB",
+     "SAR"
+    ]
+   }
+  }
+ },
+ "2024": {
+  "n_drivers": 24,
+  "n_teams": 10,
+  "source": "ingested laps tables",
+  "teams": {
+   "Alpine": {
+    "color": "#0093cc",
+    "drivers": [
+     "DOO",
+     "GAS",
+     "OCO"
+    ]
+   },
+   "Aston Martin": {
+    "color": "#229971",
+    "drivers": [
+     "ALO",
+     "STR"
+    ]
+   },
+   "Ferrari": {
+    "color": "#e8002d",
+    "drivers": [
+     "BEA",
+     "LEC",
+     "SAI"
+    ]
+   },
+   "Haas F1 Team": {
+    "color": "#b6babd",
+    "drivers": [
+     "BEA",
+     "HUL",
+     "MAG"
+    ]
+   },
+   "Kick Sauber": {
+    "color": "#52e252",
+    "drivers": [
+     "BOT",
+     "ZHO"
+    ]
+   },
+   "McLaren": {
+    "color": "#ff8000",
+    "drivers": [
+     "NOR",
+     "PIA"
+    ]
+   },
+   "Mercedes": {
+    "color": "#27f4d2",
+    "drivers": [
+     "HAM",
+     "RUS"
+    ]
+   },
+   "RB": {
+    "color": "#6692ff",
+    "drivers": [
+     "LAW",
+     "RIC",
+     "TSU"
+    ]
+   },
+   "Red Bull Racing": {
+    "color": "#3671c6",
+    "drivers": [
+     "PER",
+     "VER"
+    ]
+   },
+   "Williams": {
+    "color": "#64c4ff",
+    "drivers": [
+     "ALB",
+     "COL",
+     "SAR"
+    ]
+   }
+  }
+ },
+ "2025": {
+  "drivers": {
+   "ALB": {
+    "name": "Alexander ALBON",
+    "number": 23,
+    "races": 24,
+    "team": "Williams",
+    "team_color": "#1868DB"
+   },
+   "ALO": {
+    "name": "Fernando ALONSO",
+    "number": 14,
+    "races": 24,
+    "team": "Aston Martin",
+    "team_color": "#229971"
+   },
+   "ANT": {
+    "name": "Kimi ANTONELLI",
+    "number": 12,
+    "races": 24,
+    "team": "Mercedes",
+    "team_color": "#00D7B6"
+   },
+   "BEA": {
+    "name": "Oliver BEARMAN",
+    "number": 87,
+    "races": 24,
+    "team": "Haas F1 Team",
+    "team_color": "#9C9FA2"
+   },
+   "BOR": {
+    "name": "Gabriel BORTOLETO",
+    "number": 5,
+    "races": 24,
+    "team": "Kick Sauber",
+    "team_color": "#01C00E"
+   },
+   "COL": {
+    "name": "Franco COLAPINTO",
+    "number": 43,
+    "races": 18,
+    "team": "Alpine",
+    "team_color": "#00A1E8"
+   },
+   "DOO": {
+    "name": "Jack DOOHAN",
+    "number": 7,
+    "races": 6,
+    "team": "Alpine",
+    "team_color": "#0093CC"
+   },
+   "GAS": {
+    "name": "Pierre GASLY",
+    "number": 10,
+    "races": 24,
+    "team": "Alpine",
+    "team_color": "#00A1E8"
+   },
+   "HAD": {
+    "name": "Isack HADJAR",
+    "number": 6,
+    "races": 24,
+    "team": "Racing Bulls",
+    "team_color": "#6C98FF"
+   },
+   "HAM": {
+    "name": "Lewis HAMILTON",
+    "number": 44,
+    "races": 24,
+    "team": "Ferrari",
+    "team_color": "#ED1131"
+   },
+   "HUL": {
+    "name": "Nico HULKENBERG",
+    "number": 27,
+    "races": 24,
+    "team": "Kick Sauber",
+    "team_color": "#01C00E"
+   },
+   "LAW": {
+    "name": "Liam LAWSON",
+    "number": 30,
+    "races": 24,
+    "team": "Racing Bulls",
+    "team_color": "#6C98FF"
+   },
+   "LEC": {
+    "name": "Charles LECLERC",
+    "number": 16,
+    "races": 24,
+    "team": "Ferrari",
+    "team_color": "#ED1131"
+   },
+   "NOR": {
+    "name": "Lando NORRIS",
+    "number": 4,
+    "races": 24,
+    "team": "McLaren",
+    "team_color": "#F47600"
+   },
+   "OCO": {
+    "name": "Esteban OCON",
+    "number": 31,
+    "races": 24,
+    "team": "Haas F1 Team",
+    "team_color": "#9C9FA2"
+   },
+   "PIA": {
+    "name": "Oscar PIASTRI",
+    "number": 81,
+    "races": 24,
+    "team": "McLaren",
+    "team_color": "#F47600"
+   },
+   "RUS": {
+    "name": "George RUSSELL",
+    "number": 63,
+    "races": 24,
+    "team": "Mercedes",
+    "team_color": "#00D7B6"
+   },
+   "SAI": {
+    "name": "Carlos SAINZ",
+    "number": 55,
+    "races": 24,
+    "team": "Williams",
+    "team_color": "#1868DB"
+   },
+   "STR": {
+    "name": "Lance STROLL",
+    "number": 18,
+    "races": 23,
+    "team": "Aston Martin",
+    "team_color": "#229971"
+   },
+   "TSU": {
+    "name": "Yuki TSUNODA",
+    "number": 22,
+    "races": 24,
+    "team": "Red Bull Racing",
+    "team_color": "#4781D7"
+   },
+   "VER": {
+    "name": "Max VERSTAPPEN",
+    "number": 1,
+    "races": 24,
+    "team": "Red Bull Racing",
+    "team_color": "#4781D7"
+   }
+  },
+  "n_drivers": 21,
+  "n_teams": 10,
+  "source": "OpenF1 drivers endpoint",
+  "teams": {
+   "Alpine": {
+    "color": "#00A1E8",
+    "drivers": [
+     "DOO",
+     "GAS",
+     "COL"
+    ]
+   },
+   "Aston Martin": {
+    "color": "#229971",
+    "drivers": [
+     "ALO",
+     "STR"
+    ]
+   },
+   "Ferrari": {
+    "color": "#ED1131",
+    "drivers": [
+     "LEC",
+     "HAM"
+    ]
+   },
+   "Haas F1 Team": {
+    "color": "#9C9FA2",
+    "drivers": [
+     "OCO",
+     "BEA"
+    ]
+   },
+   "Kick Sauber": {
+    "color": "#01C00E",
+    "drivers": [
+     "BOR",
+     "HUL"
+    ]
+   },
+   "McLaren": {
+    "color": "#F47600",
+    "drivers": [
+     "NOR",
+     "PIA"
+    ]
+   },
+   "Mercedes": {
+    "color": "#00D7B6",
+    "drivers": [
+     "ANT",
+     "RUS"
+    ]
+   },
+   "Racing Bulls": {
+    "color": "#6C98FF",
+    "drivers": [
+     "HAD",
+     "LAW"
+    ]
+   },
+   "Red Bull Racing": {
+    "color": "#4781D7",
+    "drivers": [
+     "VER",
+     "TSU"
+    ]
+   },
+   "Williams": {
+    "color": "#1868DB",
+    "drivers": [
+     "ALB",
+     "SAI"
+    ]
+   }
+  }
+ },
+ "2026": {
+  "drivers": {
+   "ALB": {
+    "name": "Alexander ALBON",
+    "number": 23,
+    "races": 23,
+    "team": "Williams",
+    "team_color": "#1868DB"
+   },
+   "ALO": {
+    "name": "Fernando ALONSO",
+    "number": 14,
+    "races": 23,
+    "team": "Aston Martin",
+    "team_color": "#229971"
+   },
+   "ANT": {
+    "name": "Kimi ANTONELLI",
+    "number": 12,
+    "races": 23,
+    "team": "Mercedes",
+    "team_color": "#00D7B6"
+   },
+   "BEA": {
+    "name": "Oliver BEARMAN",
+    "number": 87,
+    "races": 23,
+    "team": "Haas F1 Team",
+    "team_color": "#9C9FA2"
+   },
+   "BOR": {
+    "name": "Gabriel BORTOLETO",
+    "number": 5,
+    "races": 23,
+    "team": "Audi",
+    "team_color": "#F50537"
+   },
+   "BOT": {
+    "name": "Valtteri BOTTAS",
+    "number": 77,
+    "races": 23,
+    "team": "Cadillac",
+    "team_color": "#909090"
+   },
+   "COL": {
+    "name": "Franco COLAPINTO",
+    "number": 43,
+    "races": 23,
+    "team": "Alpine",
+    "team_color": "#00A1E8"
+   },
+   "GAS": {
+    "name": "Pierre GASLY",
+    "number": 10,
+    "races": 23,
+    "team": "Alpine",
+    "team_color": "#00A1E8"
+   },
+   "HAD": {
+    "name": "Isack HADJAR",
+    "number": 6,
+    "races": 19,
+    "team": "Red Bull Racing",
+    "team_color": "#4781D7"
+   },
+   "HAM": {
+    "name": "Lewis HAMILTON",
+    "number": 44,
+    "races": 23,
+    "team": "Ferrari",
+    "team_color": "#ED1131"
+   },
+   "HUL": {
+    "name": "Nico HULKENBERG",
+    "number": 27,
+    "races": 23,
+    "team": "Audi",
+    "team_color": "#F50537"
+   },
+   "LAW": {
+    "name": "Liam LAWSON",
+    "number": 30,
+    "races": 23,
+    "team": "Racing Bulls",
+    "team_color": "#6C98FF"
+   },
+   "LEC": {
+    "name": "Charles LECLERC",
+    "number": 16,
+    "races": 23,
+    "team": "Ferrari",
+    "team_color": "#ED1131"
+   },
+   "LIN": {
+    "name": "Arvid LINDBLAD",
+    "number": 41,
+    "races": 23,
+    "team": "Racing Bulls",
+    "team_color": "#6C98FF"
+   },
+   "NOR": {
+    "name": "Lando NORRIS",
+    "number": 1,
+    "races": 23,
+    "team": "McLaren",
+    "team_color": "#F47600"
+   },
+   "OCO": {
+    "name": "Esteban OCON",
+    "number": 31,
+    "races": 23,
+    "team": "Haas F1 Team",
+    "team_color": "#9C9FA2"
+   },
+   "PER": {
+    "name": "Sergio PEREZ",
+    "number": 11,
+    "races": 23,
+    "team": "Cadillac",
+    "team_color": "#909090"
+   },
+   "PIA": {
+    "name": "Oscar PIASTRI",
+    "number": 81,
+    "races": 23,
+    "team": "McLaren",
+    "team_color": "#F47600"
+   },
+   "RUS": {
+    "name": "George RUSSELL",
+    "number": 63,
+    "races": 23,
+    "team": "Mercedes",
+    "team_color": "#00D7B6"
+   },
+   "SAI": {
+    "name": "Carlos SAINZ",
+    "number": 55,
+    "races": 23,
+    "team": "Williams",
+    "team_color": "#1868DB"
+   },
+   "STR": {
+    "name": "Lance STROLL",
+    "number": 18,
+    "races": 23,
+    "team": "Aston Martin",
+    "team_color": "#229971"
+   },
+   "TSU": {
+    "name": "Yuki TSUNODA",
+    "number": 22,
+    "races": 4,
+    "team": "Racing Bulls",
+    "team_color": "#6C98FF"
+   },
+   "VER": {
+    "name": "Max VERSTAPPEN",
+    "number": 3,
+    "races": 23,
+    "team": "Red Bull Racing",
+    "team_color": "#4781D7"
+   }
+  },
+  "n_drivers": 23,
+  "n_teams": 11,
+  "source": "OpenF1 drivers endpoint",
+  "teams": {
+   "Alpine": {
+    "color": "#00A1E8",
+    "drivers": [
+     "GAS",
+     "COL"
+    ]
+   },
+   "Aston Martin": {
+    "color": "#229971",
+    "drivers": [
+     "ALO",
+     "STR"
+    ]
+   },
+   "Audi": {
+    "color": "#F50537",
+    "drivers": [
+     "BOR",
+     "HUL"
+    ]
+   },
+   "Cadillac": {
+    "color": "#909090",
+    "drivers": [
+     "PER",
+     "BOT"
+    ]
+   },
+   "Ferrari": {
+    "color": "#ED1131",
+    "drivers": [
+     "LEC",
+     "HAM"
+    ]
+   },
+   "Haas F1 Team": {
+    "color": "#9C9FA2",
+    "drivers": [
+     "OCO",
+     "BEA"
+    ]
+   },
+   "McLaren": {
+    "color": "#F47600",
+    "drivers": [
+     "NOR",
+     "PIA"
+    ]
+   },
+   "Mercedes": {
+    "color": "#00D7B6",
+    "drivers": [
+     "ANT",
+     "RUS"
+    ]
+   },
+   "Racing Bulls": {
+    "color": "#6C98FF",
+    "drivers": [
+     "LAW",
+     "LIN",
+     "TSU"
+    ]
+   },
+   "Red Bull Racing": {
+    "color": "#4781D7",
+    "drivers": [
+     "VER",
+     "HAD"
+    ]
+   },
+   "Williams": {
+    "color": "#1868DB",
+    "drivers": [
+     "ALB",
+     "SAI"
+    ]
+   }
+  }
+ }
+}

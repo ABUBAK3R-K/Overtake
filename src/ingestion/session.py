@@ -40,7 +40,13 @@ def load_race_list() -> list[dict]:
         r.setdefault("format", "race")
         r.setdefault("source", "fastf1")
         r.setdefault("new_circuit", False)
+        r.setdefault("exclude_from_models", False)
     return races
+
+
+def excluded_from_models() -> set[str]:
+    """race_ids kept for display but not used to train or score models (measured source-data holes)."""
+    return {r["race_id"] for r in load_race_list() if r["exclude_from_models"]}
 
 
 def load_race_session(season: int, round_number: int, telemetry: bool = True):

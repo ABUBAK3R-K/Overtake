@@ -83,5 +83,30 @@
   "RB": "#6692ff",
   "Red Bull Racing": "#3671c6",
   "Williams": "#64c4ff"
+ },
+ "2025": {
+  "Alpine": "#00A1E8",
+  "Aston Martin": "#229971",
+  "Ferrari": "#ED1131",
+  "Haas F1 Team": "#9C9FA2",
+  "Kick Sauber": "#01C00E",
+  "McLaren": "#F47600",
+  "Mercedes": "#00D7B6",
+  "Racing Bulls": "#6C98FF",
+  "Red Bull Racing": "#4781D7",
+  "Williams": "#1868DB"
+ },
+ "2026": {
+  "Alpine": "#00A1E8",
+  "Aston Martin": "#229971",
+  "Audi": "#F50537",
+  "Cadillac": "#909090",
+  "Ferrari": "#ED1131",
+  "Haas F1 Team": "#9C9FA2",
+  "McLaren": "#F47600",
+  "Mercedes": "#00D7B6",
+  "Racing Bulls": "#6C98FF",
+  "Red Bull Racing": "#4781D7",
+  "Williams": "#1868DB"
  }
 }

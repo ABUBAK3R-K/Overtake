@@ -39,6 +39,12 @@ CIRCUIT_SLUG = {
 NEW_CIRCUIT = {"madrid", "malaysia"}
 YEARS = (2025, 2026)
 
+# Sessions with a measured hole in the source data (see docs/data-quality-2025-2026.md). They stay in the
+# library for display, with a warning, but are excluded from model training and evaluation.
+EXCLUDE_FROM_MODELS = {
+    "2025_miami": "OpenF1 has no lap rows for laps 2-25 for any driver (44% of laps missing) and 12 of ~35 stops",
+}
+
 
 def ascii_name(s: str) -> str:
     return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
@@ -93,6 +99,8 @@ def main() -> None:
                     'source = "openf1"',
                     f"openf1_session_key = {sess['session_key']}",
                     f"new_circuit = {'true' if slug in NEW_CIRCUIT else 'false'}",
+                    *([f"exclude_from_models = true", f'data_note = "{EXCLUDE_FROM_MODELS[f"{year}_{race_id}"]}"']
+                      if f"{year}_{race_id}" in EXCLUDE_FROM_MODELS else []),
                     f'event_name = "{ascii_name(race["raceName"])}"',
                     f'why = "{year} {ascii_name(race["raceName"])}{" sprint" if fmt == "sprint" else ""}"',
                     "",
