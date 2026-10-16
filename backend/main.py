@@ -43,7 +43,7 @@ from src.simulation.monte_carlo import run_monte_carlo, run_monte_carlo_batch
 from src.simulation.replay import ReplaySession, build_state_at_lap, get_race_metadata, run_replay
 from src.simulation.safety_car import get_circuit_safety_car_profile, safety_car_probability
 from src.simulation.state import RaceState
-from src.strategy.optimizer import get_strategy_recommendation
+from src.strategy.optimizer import DEFAULT_SIMS, get_strategy_recommendation
 from src.strategy.gametheory import get_strategy_recommendation_gametheory
 from src.strategy.rl_env import get_strategy_recommendation_rl
 
@@ -351,7 +351,7 @@ def get_strategy(
     race_id: str,
     lap: int,
     driver: Optional[str] = Query(default=None),
-    sims: int = Query(default=500, ge=20, le=5000),
+    sims: int = Query(default=DEFAULT_SIMS, ge=20, le=5000),
     engine: str = Query(default="search", pattern="^(search|gametheory|rl)$"),
 ) -> dict[str, Any]:
     """Return strategy recommendation for a driver (FR-6 / FR-7).
@@ -434,7 +434,7 @@ def stream_strategy(
     race_id: str,
     lap: int,
     driver: Optional[str] = Query(default=None),
-    sims: int = Query(default=500, ge=20, le=5000),
+    sims: int = Query(default=DEFAULT_SIMS, ge=20, le=5000),
     engine: str = Query(default="search", pattern="^(search|gametheory|rl)$"),
 ):
     """GET /api/strategy/... with real progress, as server-sent events:

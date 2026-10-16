@@ -8,13 +8,20 @@ Locked interface contract per Design.md Section 5 and overtake-15-day-sprint-pla
 from __future__ import annotations
 
 import logging
+import os
 from typing import Any
+
+import numpy as np
 from src.simulation.monte_carlo import run_monte_carlo_batch
 from src.simulation.state import RaceState
 
 log = logging.getLogger("overtake.strategy.optimizer")
 
 CANDIDATE_DRY_COMPOUNDS = ["HARD", "MEDIUM", "SOFT"]
+
+# Simulated races per plan. Design.md 6.6 targets >= 1000 but that takes 30-60 s per call here (500: ~25 s),
+# so the interactive default is 500; set OVERTAKE_SIMS=1000 (backtests, offline runs) to meet the target.
+DEFAULT_SIMS = int(os.environ.get("OVERTAKE_SIMS", "500"))
 
 
 def generate_candidate_strategies(
@@ -116,10 +123,30 @@ def explain_choice(best: dict[str, Any], evaluated: list[dict[str, Any]], lap: i
     return text[0].upper() + text[1:]
 
 
+def paired_difference(positions_a: list[int], positions_b: list[int], z: float = 1.96) -> dict[str, Any]:
+    """Plan A minus plan B in finishing position, simulation by simulation.
+
+    The batch shares its random draws across plans (common random numbers), so simulation i of
+    A and of B saw the same safety cars and noise: the per-simulation difference removes that
+    shared luck and its interval is much tighter than comparing two separate means. Negative
+    ``mean_diff`` means A finishes ahead. ``coin_flip`` is true when the interval spans zero.
+    """
+    a = np.asarray(positions_a, dtype=float)
+    b = np.asarray(positions_b, dtype=float)
+    n = min(len(a), len(b))
+    if n < 2:
+        return {"mean_diff": 0.0, "ci_95": [0.0, 0.0], "n": n, "coin_flip": True}
+    d = a[:n] - b[:n]
+    mean = float(d.mean())
+    half = z * float(d.std(ddof=1)) / np.sqrt(n)
+    lo, hi = mean - half, mean + half
+    return {"mean_diff": round(mean, 3), "ci_95": [round(float(lo), 3), round(float(hi), 3)], "n": n, "coin_flip": bool(lo <= 0.0 <= hi)}
+
+
 def get_strategy_recommendation(
     state: RaceState,
     target_driver: str = "VER",
-    n_sims: int = 500,
+    n_sims: int | None = None,
     progress=None,
 ) -> dict[str, Any]:
     """Calculate the optimal pit/tyre strategy recommendation for target_driver
@@ -144,6 +171,7 @@ def get_strategy_recommendation(
             'reasoning': str,
         }
     """
+    n_sims = n_sims or DEFAULT_SIMS
     candidates = generate_candidate_strategies(state, target_driver)
 
     evaluated_candidates = []
@@ -152,9 +180,11 @@ def get_strategy_recommendation(
     # All candidates in one batched simulation (paired: same random draws)
     sim_results = run_monte_carlo_batch(
         state, [{"strategy": c} for c in candidates],
-        target_driver=target_driver, n_sims=n_sims, progress=progress,
+        target_driver=target_driver, n_sims=n_sims, progress=progress, return_samples=True,
     )
+    samples: dict[str, list[int]] = {}
     for candidate, sim_res in zip(candidates, sim_results):
+        samples[candidate["name"]] = sim_res.get("final_positions", [])
         cand_data = {
             **candidate,
             "expected_position": sim_res["expected_position"],
@@ -197,8 +227,23 @@ def get_strategy_recommendation(
     pit_laps = best_candidate.get("pit_laps", [])
     pit_lap = pit_laps[0] if pit_laps else None
 
+    # Paired comparison of the call against staying out and against the runner-up. A call whose
+    # interval spans zero is a coin flip, whatever its point estimate says.
+    best_pos = samples.get(best_candidate["name"], [])
+    stay = next((c for c in evaluated_candidates if not c.get("pit_laps")), None)
+    runner = next((c for c in sorted(evaluated_candidates, key=lambda c: c["expected_position"])
+                   if c is not best_candidate), None)
+    vs_stay = (paired_difference(best_pos, samples[stay["name"]])
+               if stay is not None and stay is not best_candidate else None)
+    vs_runner = (paired_difference(best_pos, samples[runner["name"]])
+                 if runner is not None else None)
+    decisive = vs_stay if vs_stay is not None else vs_runner
+    coin_flip = bool(decisive["coin_flip"]) if decisive is not None else False
+
     # Reasoning built only from what was simulated
     reasoning = explain_choice(best_candidate, evaluated_candidates, state.lap)
+    if coin_flip:
+        reasoning += " This is a coin flip: the simulated difference is within noise."
 
     return {
         "target_driver": target_driver,
@@ -215,6 +260,10 @@ def get_strategy_recommendation(
         "percentiles": best_candidate["percentiles"],
         "ci_95": best_candidate["ci_95"],
         "reasoning": reasoning,
+        "n_sims": n_sims,
+        "coin_flip": coin_flip,
+        "vs_stay_out": vs_stay,
+        "vs_runner_up": ({**vs_runner, "plan": runner["name"]} if vs_runner is not None else None),
         "candidates": evaluated_candidates,
         # The full chosen plan (a two-stop keeps both stops, unlike pit_lap/tyre).
         "strategy": {k: best_candidate.get(k) for k in ("name", "pit_laps", "compounds")},

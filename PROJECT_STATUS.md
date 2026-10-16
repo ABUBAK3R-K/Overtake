@@ -417,6 +417,7 @@ Newest first. One line per commit: `date · who · what changed`.
 
 | Date | Who | Change |
 | --- | --- | --- |
+| 2026-10-16 | Abubaker | feat(strategy): calls carry a paired (common-random-number) 95% CI vs stay-out and runner-up, `coin_flip` flag and wording, `n_sims`; sim count configurable (OVERTAKE_SIMS, default 500; 1000 measured at 32-61 s/call so not default); tests/test_paired_calls.py |
 | 2026-10-16 | Abubaker | feat(sim): simulator carries cumulative race time per car (RaceState.elapsed_s, result race_time_mean_s/std_s/race_time_absolute, final_race_times); gaps derived from it, positions unchanged; tests/test_sim_race_time.py |
 | 2026-10-16 | Abubaker | fix(corner): corner time loss no longer mirrors between neighbours (distance rescaled to a shared reference length, segment time interpolated at window edges); Bahrain 2023 L20 VER-PER T13 -0.64 -> -0.09, T15 +0.64 -> -0.07; tests/test_corner_alignment.py |
 | 2026-10-16 | Abubaker | fix(frontend): landing race list kept culling rows on scroll (virtualizer scrollMargin); new Overtake logo (two overtaking chevrons) as Wordmark and favicon |
