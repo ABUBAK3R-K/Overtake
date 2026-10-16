@@ -110,9 +110,8 @@ def run_monte_carlo_batch(
     and after each simulated lap (phase "simulating", laps done of laps left),
     so a caller can report real progress. It never changes the results.
     ``return_samples`` adds each simulation's finishing position and gap to
-    the leader at the flag (``final_positions``, ``final_times``; gaps are
-    re-zeroed to the leader every lap, so "time" is seconds behind the
-    winner) to every result, for callers that merge batches themselves.
+    the leader at the flag (``final_positions``, ``final_times`` = seconds behind
+    the winner) and its race time at the flag (``final_race_times``) to every result, for callers that merge batches themselves.
 
     Each scenario is {'strategy': plan for target_driver, 'rival_strategies':
     {driver: plan}} (both optional). All scenarios are stacked into one
@@ -169,6 +168,11 @@ def run_monte_carlo_batch(
         return np.tile(fn(*args, size=shape), (n_scen,) + (1,) * (len(shape) - 1))
 
     gaps_arr = np.tile([float(state.gaps.get(d, 0.0)) for d in drivers], (n_rows, 1))
+    # Cumulative race time per car. The leader's time so far is the base; every car starts at
+    # base + its gap, so gaps (elapsed - min) are exactly what they were before.
+    leader_elapsed = min(state.elapsed_s.values()) if state.elapsed_s else None
+    race_time_absolute = leader_elapsed is not None
+    elapsed_arr = gaps_arr + (leader_elapsed or 0.0)
     # Compounds as int codes into COMPOUNDS (unknown labels read as MEDIUM)
     start_tyres = [state.tyres.get(d, ("MEDIUM", 1)) for d in drivers]
     tyre_comps = np.tile([_compound_code(c) for c, _ in start_tyres], (n_rows, 1)).astype(np.int64)
@@ -190,6 +194,7 @@ def run_monte_carlo_batch(
 
     lap_target_positions: list[np.ndarray] = []
     lap_target_gaps: list[np.ndarray] = []
+    lap_target_elapsed: list[np.ndarray] = []
     simulated_laps = list(range(state.lap + 1, state.total_laps + 1))
 
     if progress:
@@ -265,9 +270,9 @@ def run_monte_carlo_batch(
         tyre_comps = lap_comps
         tyre_ages = lap_ages + 1
 
-        # 4. Update cumulative gaps, normalised to the race leader
-        gaps_arr += lap_times
-        gaps_arr -= np.min(gaps_arr, axis=1, keepdims=True)
+        # 4. Advance every car's cumulative time; gaps are elapsed minus the leader's
+        elapsed_arr += lap_times
+        gaps_arr = elapsed_arr - np.min(elapsed_arr, axis=1, keepdims=True)
 
         # 5. Bunching compression under Safety Car: each car closes to
         # ~0.85 s behind the car ahead (never pushed further back).
@@ -283,14 +288,18 @@ def run_monte_carlo_batch(
             block = gaps_arr[rows]
             np.put_along_axis(block, order, bunched, axis=1)
             gaps_arr[rows] = block
+            # Bunching changes real time: cars close up behind the leader's clock.
+            elapsed_arr[rows] = elapsed_arr[rows].min(axis=1, keepdims=True) + block
 
         # 6. Rank positions (argsort of argsort = 0-indexed rank)
         positions_arr = np.argsort(np.argsort(gaps_arr, axis=1), axis=1) + 1
         lap_target_positions.append(positions_arr[:, track_driver_idx].copy())
         lap_target_gaps.append(gaps_arr[:, track_driver_idx].copy())
+        lap_target_elapsed.append(elapsed_arr[:, track_driver_idx].copy())
 
     all_positions = np.stack(lap_target_positions)  # (laps, n_rows)
     all_gaps = np.stack(lap_target_gaps)
+    all_elapsed = np.stack(lap_target_elapsed)
     results = []
     for b in range(n_scen):
         rows = slice(b * n_sims, (b + 1) * n_sims)
@@ -299,11 +308,20 @@ def run_monte_carlo_batch(
             all_positions[:, rows], all_gaps[:, rows],
             {d: round(float(m), 3) for d, m in zip(drivers, positions_arr[rows].mean(axis=0))},
         ))
+        flag = all_elapsed[-1, rows]
+        results[-1].update({
+            # Target's race time at the flag. Absolute when the state carried elapsed_s; otherwise
+            # relative to the leader's clock at the decision lap (still a time, not a gap).
+            "race_time_mean_s": round(float(flag.mean()), 2),
+            "race_time_std_s": round(float(flag.std()), 2),
+            "race_time_absolute": race_time_absolute,
+        })
     if return_samples:
         for b, res in enumerate(results):
             rows = slice(b * n_sims, (b + 1) * n_sims)
             res["final_positions"] = all_positions[-1, rows].astype(int).tolist()
             res["final_times"] = np.round(all_gaps[-1, rows], 2).tolist()
+            res["final_race_times"] = np.round(all_elapsed[-1, rows], 2).tolist()
     return results
 
 

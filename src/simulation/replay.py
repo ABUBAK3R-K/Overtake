@@ -122,6 +122,15 @@ def _build_from_dfs(
             if pd.notna(lt) and lt is not None:
                 last_lap_times[driver] = round(float(lt), 3)
 
+    # Cumulative race time per driver from laps <= lap only (laps_as_of is already clipped).
+    # A missing lap time (rare: red-flag or timing gaps) is filled with that driver's median.
+    elapsed_s: dict[str, float] = {}
+    if not laps_as_of.empty:
+        lt = laps_as_of[["driver", "lap_time"]].copy()
+        lt["lap_time"] = lt["lap_time"].where(lt["lap_time"] > 0)
+        lt["lap_time"] = lt["lap_time"].fillna(lt.groupby("driver")["lap_time"].transform("median"))
+        elapsed_s = {str(d): round(float(v), 3) for d, v in lt.groupby("driver")["lap_time"].sum().items() if pd.notna(v)}
+
     # 3. Overall fastest lap as of current lap
     fastest_lap: dict[str, Any] = {}
     if not laps_as_of.empty:
@@ -261,6 +270,7 @@ def _build_from_dfs(
         fastest_lap=fastest_lap,
         pit_stops_history=pit_stops_history,
         race_control_events=race_control_events,
+        elapsed_s=elapsed_s,
     )
 
 

@@ -31,6 +31,8 @@ class RaceState:
         fastest_lap: Overall fastest lap set up to this lap {'driver': str, 'lap': int, 'lap_time': float}
         pit_stops_history: Chronological list of pit stops completed up to this lap
         race_control_events: Chronological list of race control events up to this lap
+        elapsed_s: Driver code -> cumulative race time in seconds at the end of `lap` (sum of lap
+            times as of that lap; empty when unknown). Gaps are derived from it, never the reverse.
     """
 
     race_id: str
@@ -50,6 +52,7 @@ class RaceState:
     fastest_lap: dict[str, Any] = field(default_factory=dict)
     pit_stops_history: list[dict[str, Any]] = field(default_factory=list)
     race_control_events: list[dict[str, Any]] = field(default_factory=list)
+    elapsed_s: dict[str, float] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         """Convert state to JSON-serializable dictionary."""
@@ -71,6 +74,7 @@ class RaceState:
             "fastest_lap": self.fastest_lap,
             "pit_stops_history": self.pit_stops_history,
             "race_control_events": self.race_control_events,
+            "elapsed_s": self.elapsed_s,
         }
 
     @classmethod
@@ -98,4 +102,5 @@ class RaceState:
             fastest_lap=data.get("fastest_lap", {}),
             pit_stops_history=data.get("pit_stops_history", []),
             race_control_events=data.get("race_control_events", []),
+            elapsed_s={d: float(t) for d, t in data.get("elapsed_s", {}).items() if t is not None},
         )
