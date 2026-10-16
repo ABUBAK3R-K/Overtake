@@ -10,6 +10,7 @@ import logging
 from typing import Any, Callable
 import numpy as np
 
+from src.eras import get_era
 from src.models.lap_time import COMPOUNDS, make_lap_time_predictor
 from src.models.tyre import predict_tyre_degradation
 from src.simulation.safety_car import (
@@ -21,9 +22,10 @@ from src.simulation.state import RaceState
 
 log = logging.getLogger("overtake.simulation.monte_carlo")
 
-# Baseline pit lane time loss (seconds) under racing conditions vs under Safety Car
+# Pit-lane time loss now comes from the era profile (configs/eras/*.yaml, per circuit with shrinkage).
+# These constants are the ground-effect priors, kept for callers that import them.
 PIT_LOSS_RACING = 22.0
-PIT_LOSS_SAFETY_CAR = 12.5  # Pit delta under SC/VSC is significantly lower
+PIT_LOSS_SAFETY_CAR = 12.5
 
 # Compound max useful lifespan estimate before severe cliff
 COMPOUND_MAX_LIFESPAN = {
@@ -167,6 +169,9 @@ def run_monte_carlo_batch(
         shape = (n_sims,) if cols is None else (n_sims, cols)
         return np.tile(fn(*args, size=shape), (n_scen,) + (1,) * (len(shape) - 1))
 
+    era = get_era(state.race_id) if state.race_id else get_era(2024)
+    pit_loss_green = era.pit_loss(state.race_id, safety_car=False)
+    pit_loss_sc = era.pit_loss(state.race_id, safety_car=True)
     gaps_arr = np.tile([float(state.gaps.get(d, 0.0)) for d in drivers], (n_rows, 1))
     # Cumulative race time per car. The leader's time so far is the base; every car starts at
     # base + its gap, so gaps (elapsed - min) are exactly what they were before.
@@ -259,8 +264,8 @@ def run_monte_carlo_batch(
         # Pit loss with execution uncertainty and tail risk (slow stops)
         pit_loss = np.where(
             is_sc[:, None],
-            PIT_LOSS_SAFETY_CAR + _draw(np.random.normal, 0.0, 0.4, cols=num_drivers),
-            PIT_LOSS_RACING + _draw(np.random.normal, 0.0, 0.45, cols=num_drivers)
+            pit_loss_sc + _draw(np.random.normal, 0.0, 0.4, cols=num_drivers),
+            pit_loss_green + _draw(np.random.normal, 0.0, 0.45, cols=num_drivers)
             + np.where(_draw(np.random.random, cols=num_drivers) < 0.035,
                        _draw(np.random.uniform, 2.0, 4.5, cols=num_drivers), 0.0),
         )

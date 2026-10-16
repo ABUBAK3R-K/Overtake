@@ -1,0 +1,102 @@
+"""How faithful is the OpenF1 adapter? Rebuild already-ingested 2024 races from OpenF1 and
+compare every table against the FastF1-ingested copy. Writes docs/openf1-fidelity.md.
+
+Usage: python scripts/check_openf1_fidelity.py [race_id ...]
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from src.ingestion import openf1_client as of1  # noqa: E402
+from src.ingestion.laps import load_laps  # noqa: E402
+from src.ingestion.openf1_session import OpenF1Session  # noqa: E402
+from src.ingestion.pit_stops import load_pit_stops  # noqa: E402
+from src.ingestion.race_control import load_race_control  # noqa: E402
+from src.ingestion.storage import connect  # noqa: E402
+from src.ingestion.tyres import load_tyres  # noqa: E402
+
+DEFAULT = ["2024_abu_dhabi", "2024_bahrain", "2024_britain", "2024_brazil"]
+OUT = ROOT / "docs" / "openf1-fidelity.md"
+
+
+def find_session_key(race_id: str, event_name: str) -> int:
+    year = int(race_id[:4])
+    for s in of1.get("sessions", year=year, session_name="Race"):
+        m = of1.get("meetings", meeting_key=s["meeting_key"])[0]
+        if m["meeting_name"] == event_name or m["meeting_official_name"].endswith(event_name):
+            return s["session_key"]
+    raise LookupError(f"no OpenF1 race session for {race_id} ({event_name})")
+
+
+def compare(race_id: str) -> dict:
+    con = connect()
+    ref_races = con.sql(f"select * from races where race_id = '{race_id}'").df().iloc[0]
+    key = find_session_key(race_id, ref_races["event_name"])
+    s = OpenF1Session(key)
+    new_laps, new_tyres = load_laps(s, race_id), load_tyres(s, race_id)
+    new_pits, new_rc = load_pit_stops(s, race_id), load_race_control(s, race_id)
+    ref_laps = con.sql(f"select * from laps where race_id = '{race_id}'").df()
+    ref_tyres = con.sql(f"select * from tyres where race_id = '{race_id}'").df()
+    ref_pits = con.sql(f"select * from pit_stops where race_id = '{race_id}'").df()
+    ref_rc = con.sql(f"select * from race_control where race_id = '{race_id}'").df()
+
+    j = ref_laps.merge(new_laps, on=["driver", "lap_number"], suffixes=("_ff1", "_of1"), how="outer", indicator=True)
+    both = j[j["_merge"] == "both"]
+    lt = (both["lap_time_ff1"] - both["lap_time_of1"]).abs().dropna()
+    pos_ok = (both["position_ff1"] == both["position_of1"]).mean()
+    pit_ok = (both["pit_flag_ff1"] == both["pit_flag_of1"]).mean()
+    out_ok = (both["pit_out_flag_ff1"] == both["pit_out_flag_of1"]).mean()
+    sc_ff1 = both["track_status_ff1"].astype(str).str.contains("[467]", regex=True)
+    sc_of1 = both["track_status_of1"].astype(str).str.contains("[467]", regex=True)
+    red_ff1 = both["track_status_ff1"].astype(str).str.contains("5")
+    red_of1 = both["track_status_of1"].astype(str).str.contains("5")
+    acc_ok = (both["is_accurate_ff1"] == both["is_accurate_of1"]).mean()
+    t = ref_tyres.merge(new_tyres, on=["driver", "lap_number"], suffixes=("_ff1", "_of1"))
+    comp_ok = (t["compound_ff1"].fillna("?") == t["compound_of1"].fillna("?")).mean()
+    age = (t["tyre_age_at_lap_ff1"] - t["tyre_age_at_lap_of1"]).abs().dropna()
+    return {
+        "race_id": race_id, "laps_ff1": len(ref_laps), "laps_of1": len(new_laps),
+        "laps_only_ff1": int((j["_merge"] == "left_only").sum()), "laps_only_of1": int((j["_merge"] == "right_only").sum()),
+        "lap_time_median_abs_diff_s": round(float(lt.median()), 3), "lap_time_p99_abs_diff_s": round(float(lt.quantile(0.99)), 3),
+        "position_agree": round(float(pos_ok), 3), "pit_in_flag_agree": round(float(pit_ok), 3),
+        "pit_out_flag_agree": round(float(out_ok), 3), "sc_vsc_lap_agree": round(float((sc_ff1 == sc_of1).mean()), 3),
+        "red_lap_agree": round(float((red_ff1 == red_of1).mean()), 3),
+        "is_accurate_agree": round(float(acc_ok), 3),
+        "compound_agree": round(float(comp_ok), 3), "tyre_age_agree_exact": round(float((age == 0).mean()), 3),
+        "pit_stops_ff1": len(ref_pits), "pit_stops_of1": len(new_pits),
+        "pit_duration_median_ff1": round(float(ref_pits["pit_duration"].median()), 2),
+        "pit_duration_median_of1": round(float(new_pits["pit_duration"].median()), 2),
+        "race_control_ff1": len(ref_rc), "race_control_of1": len(new_rc),
+        "total_laps_ff1": int(ref_races["total_laps"]), "total_laps_of1": int(s.total_laps),
+    }
+
+
+def md_table(df: pd.DataFrame) -> str:
+    cols = list(df.columns)
+    lines = ["| metric | " + " | ".join(cols) + " |", "|---|" + "---|" * len(cols)]
+    for idx, row in df.iterrows():
+        lines.append(f"| {idx} | " + " | ".join(str(row[c]) for c in cols) + " |")
+    return "\n".join(lines)
+
+
+def main() -> None:
+    ids = sys.argv[1:] or DEFAULT
+    rows = [compare(r) for r in ids]
+    df = pd.DataFrame(rows).set_index("race_id")
+    md = ["# OpenF1 adapter fidelity (2024 races rebuilt from OpenF1 vs the FastF1-ingested tables)", "",
+          "Generated by `scripts/check_openf1_fidelity.py`. `agree` columns are the share of (driver, lap) rows that match.", "",
+          md_table(df.T), ""]
+    OUT.write_text("\n".join(md), encoding="utf-8")
+    print(df.T.to_string())
+
+
+if __name__ == "__main__":
+    main()

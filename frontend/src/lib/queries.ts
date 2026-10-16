@@ -308,6 +308,13 @@ export interface LibraryRace {
   sc_heavy?: boolean;
   pit_stops: number;
   has_outline: boolean;
+  /** Era profile id ("pre_2022", "ground_effect", "reg_2026"), "race" or "sprint", data source. */
+  era?: string;
+  format?: "race" | "sprint";
+  source?: "fastf1" | "openf1";
+  has_telemetry?: boolean;
+  new_circuit?: boolean;
+  n_cars?: number;
   why?: string;
   silhouette?: [number, number][];
 }

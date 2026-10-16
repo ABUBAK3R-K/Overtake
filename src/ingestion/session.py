@@ -13,6 +13,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 CACHE_DIR = REPO_ROOT / "data" / "cache"
 PROCESSED_DIR = REPO_ROOT / "data" / "processed"
 RACES_CONFIG = REPO_ROOT / "configs" / "races.toml"
+# 2025+ (OpenF1-sourced); races.toml stays the frozen 2018-2024 list.
+RACES_CONFIG_OPENF1 = REPO_ROOT / "configs" / "races_2025_2026.toml"
 
 
 def enable_cache() -> None:
@@ -26,9 +28,19 @@ def enable_cache() -> None:
 
 
 def load_race_list() -> list[dict]:
-    """Read the fixed race list from configs/races.toml."""
-    with open(RACES_CONFIG, "rb") as f:
-        return tomllib.load(f)["races"]
+    """The fixed race list: configs/races.toml (2018-2024, FastF1) then
+    configs/races_2025_2026.toml (OpenF1) when present. Every entry carries `format`
+    ("race" or "sprint"), `source` ("fastf1" or "openf1") and `new_circuit`."""
+    races: list[dict] = []
+    for path in (RACES_CONFIG, RACES_CONFIG_OPENF1):
+        if path.exists():
+            with open(path, "rb") as f:
+                races += tomllib.load(f)["races"]
+    for r in races:
+        r.setdefault("format", "race")
+        r.setdefault("source", "fastf1")
+        r.setdefault("new_circuit", False)
+    return races
 
 
 def load_race_session(season: int, round_number: int, telemetry: bool = True):

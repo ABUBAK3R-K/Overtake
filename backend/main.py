@@ -741,7 +741,10 @@ def get_library() -> list[dict[str, Any]]:
     derived whole-race tags (configs/race_tags.json) and pit-stop counts.
     Whole-race facts are for choosing a race, never shown inside a replay."""
     stops = dict(connect().sql("SELECT race_id, count(*) FROM pit_stops GROUP BY race_id").fetchall())
-    why = {r["race_id"]: r.get("why") for r in load_race_list()}
+    cfg = {r["race_id"]: r for r in load_race_list()}
+    why = {rid: r.get("why") for rid, r in cfg.items()}
+    telemetry_rows = dict(connect().sql("SELECT race_id, count(*) FROM telemetry GROUP BY race_id").fetchall())
+    cars = dict(connect().sql("SELECT race_id, count(DISTINCT driver) FROM laps GROUP BY race_id").fetchall())
     out = []
     for r in get_races():
         rid = r["race_id"]
@@ -760,6 +763,13 @@ def get_library() -> list[dict[str, Any]]:
             "sc_deployments": tags.get("sc_deployments"), "vsc_deployments": tags.get("vsc_deployments"),
             "red_flag_laps": tags.get("red_flag_laps"), "sc_heavy": tags.get("sc_heavy"),
             "pit_stops": int(stops.get(rid, 0)),
+            # Library flags (Stage 2): era profile id, race or sprint, where the data came from, whether
+            # per-lap telemetry summaries exist, and circuits with no earlier F1 data in the library.
+            "era": cfg.get(rid, {}).get("era"), "format": cfg.get(rid, {}).get("format", "race"),
+            "source": cfg.get(rid, {}).get("source", "fastf1"),
+            "has_telemetry": int(telemetry_rows.get(rid, 0)) > 0,
+            "new_circuit": bool(cfg.get(rid, {}).get("new_circuit", False)),
+            "n_cars": int(cars.get(rid, 0)),
             "has_outline": outline is not None,
             # The curated reason from configs/races.toml; placeholder text is dropped
             # so the dashboard writes a factual line from the tags instead.
@@ -795,7 +805,7 @@ def get_tyre_curves(
     XGBoost model (a single line) or the Bayesian model (a line and a 90%
     range). Plus the driver's current tyre as of `lap` and the simulator's
     pit-loss constants, for the stay-out-or-stop chart."""
-    from src.simulation.monte_carlo import PIT_LOSS_RACING, PIT_LOSS_SAFETY_CAR
+    from src.eras import get_era
     try:
         state = build_state_at_lap(race_id, lap)
         compound, age = state.tyres.get(driver, (None, None))
@@ -822,7 +832,7 @@ def get_tyre_curves(
             "circuit_in_training": seen,
             "compound": compound, "age": age, "laps_left": max(0, state.total_laps - lap),
             "safety_car": state.safety_car,
-            "pit_loss_s": PIT_LOSS_RACING, "pit_loss_safety_car_s": PIT_LOSS_SAFETY_CAR,
+            "pit_loss_s": get_era(race_id).pit_loss(race_id), "pit_loss_safety_car_s": get_era(race_id).pit_loss(race_id, True),
             "curves": curves,
         }
     except FileNotFoundError as e:

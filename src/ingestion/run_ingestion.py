@@ -21,6 +21,7 @@ from datetime import datetime, timezone
 from fastf1.exceptions import RateLimitExceededError
 
 from src.ingestion.laps import load_laps
+from src.ingestion.openf1_session import OpenF1Session
 from src.ingestion.pit_stops import load_pit_stops
 from src.ingestion.race_control import load_race_control
 from src.ingestion.race_info import build_race_table
@@ -50,13 +51,18 @@ def write_manifest(manifest: dict) -> None:
     MANIFEST.write_text(json.dumps(manifest, indent=1, sort_keys=True))
 
 
-def ingest_race(race: dict) -> dict[str, int]:
+def ingest_race(race: dict, telemetry: bool = True) -> dict[str, int]:
     """Load one race session and write all Prediction & Decision lane tables.
 
     Returns row counts per table, for the run summary.
     """
     race_id = race["race_id"]
-    session = load_race_session(race["season"], race["round"])
+    if race.get("source") == "openf1":
+        # FastF1 cannot download new sessions (F1's archive answers 401); see openf1_session.py.
+        # Telemetry is ~3 MB and ~30 s per driver at the free-tier limits, so it can be deferred.
+        session = OpenF1Session(int(race["openf1_session_key"]), load_telemetry=telemetry)
+    else:
+        session = load_race_session(race["season"], race["round"])
     tables = {
         "races": build_race_table(session, race_id, race["season"], race["round"]),
         "laps": load_laps(session, race_id),
@@ -75,6 +81,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("race_ids", nargs="*", help="race_ids to ingest (default: all)")
     parser.add_argument("--force", action="store_true", help="re-ingest even if files exist")
+    parser.add_argument("--skip-telemetry", action="store_true",
+                        help="OpenF1 races: skip the slow car_data download (re-run without it to fill it in)")
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
@@ -93,6 +101,8 @@ def main(argv: list[str] | None = None) -> int:
         race_id = race["race_id"]
         entry = manifest.get(race_id, {})
         current = entry.get("schema_version") == SCHEMA_VERSION and entry.get("status") == "ok"
+        if entry.get("telemetry_pending") and not args.skip_telemetry:
+            current = False  # a telemetry-less pass is complete only until telemetry is asked for
         if not args.force and current and all(table_exists(t, race_id) for t in TABLES):
             log.info("%s: already ingested, skipping", race_id)
             continue
@@ -101,7 +111,7 @@ def main(argv: list[str] | None = None) -> int:
         attempt = 0
         while attempt < RETRIES:
             try:
-                counts = ingest_race(race)
+                counts = ingest_race(race, telemetry=not args.skip_telemetry)
                 break
             except RateLimitExceededError:
                 # FastF1 allows ~500 API calls/h. Wait out the window; this is
@@ -118,6 +128,8 @@ def main(argv: list[str] | None = None) -> int:
             "schema_version": SCHEMA_VERSION,
             "season": race["season"], "round": race["round"],
             "counts": counts, "error": None if counts else error,
+            "format": race.get("format", "race"), "source": race.get("source", "fastf1"),
+            "telemetry_pending": bool(counts) and race.get("source") == "openf1" and args.skip_telemetry,
             "ingested_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         }
         write_manifest(manifest)

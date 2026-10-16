@@ -22,8 +22,10 @@ const PLACE_NAMES: Record<string, string> = { usa: "United States", emilia_romag
 
 /** "2022_italy" -> "Italy". Race ids are place names; event names are adjectives ("Italian"). */
 export const placeName = (raceId: string) => {
-  const key = raceId.slice(5);
-  return PLACE_NAMES[key] ?? key.split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  const sprint = raceId.endsWith("_sprint");
+  const key = sprint ? raceId.slice(5, -"_sprint".length) : raceId.slice(5);
+  const name = PLACE_NAMES[key] ?? key.split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  return sprint ? `${name} sprint` : name;
 };
 
 export const raceName = (r: Pick<Race, "race_id" | "season"> | undefined) => (r ? `${placeName(r.race_id)} ${r.season}` : "");

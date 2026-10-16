@@ -1,0 +1,54 @@
+# 2026 regulations: new power units with a large electrical share, active aerodynamics, lighter and
+# smaller cars, 22 cars. Read through src/eras.py. Entries are priors until measured from the
+# ingested 2026 races (scripts/measure_eras.py, Stage 4); the priors start from the ground-effect
+# values on purpose, so a 2026 result that differs from 2022-25 has to be earned from data.
+id: reg_2026
+name: 2026 regulations
+seasons: [2026]
+shrinkage_k: 4
+
+pit_loss:
+  green:
+    pooled: {value: 22.0, provenance: {kind: prior, note: "carried from the ground-effect pooled prior until 2026 stops are measured"}}
+    circuits: {}
+  safety_car:
+    pooled: {value: 12.5, provenance: {kind: prior, note: "carried from the ground-effect pooled prior until 2026 stops are measured"}}
+    circuits: {}
+
+safety_car_rates:
+  pooled_sc: {value: null, provenance: {kind: prior, note: "to be measured in Stage 4"}}
+  pooled_vsc: {value: null, provenance: {kind: prior, note: "to be measured in Stage 4"}}
+  circuits: {}
+
+compound_allocation:
+  source: not_in_ingested_data
+  per_race: {}
+
+overtaking_aid:
+  # 2026 replaces DRS with a within-one-second "overtake" energy boost. The proximity threshold is the
+  # same 1.0 s, but it is a different mechanism (extra deployment, not a flap), so it gets its own
+  # edge feature name: a model trained on one era must not read the other's feature as the same thing.
+  kind: overtake_proximity
+  gap_threshold_s: 1.0
+  edge_feature: aid_range
+  era_channel: 1                 # appended to the GNN edge vector so the two mechanisms stay separable
+  provenance: {kind: prior, note: "within-one-second overtake proximity per the 2026 regulations; effect size is measured, not assumed, in Stage 5"}
+
+grid:
+  size: {value: 22, provenance: {kind: prior, note: "11 teams x 2 cars (Audi and Cadillac new); verified per race in the data-quality report"}}
+
+format:
+  sprint_weekends: handled
+
+points:
+  race:
+    value: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
+    provenance: {kind: prior, note: "carried over; checked against OpenF1 session_result.points for 2026 in Stage 4"}
+  sprint:
+    value: [8, 7, 6, 5, 4, 3, 2, 1]
+    provenance: {kind: prior, note: "carried over; checked against OpenF1 session_result.points in Stage 4"}
+
+mandatory_compound_rule:
+  min_distinct_dry_compounds: 2
+  status: unverified
+  provenance: {kind: prior, note: "NOT assumed to carry over; Stage 4 measures it from the 2026 races"}

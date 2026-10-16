@@ -176,7 +176,7 @@ const Row = memo(function Row({
 function TowerSkeleton() {
   return (
     <div aria-hidden className="flex flex-col">
-      {Array.from({ length: 20 }, (_, i) => (
+      {Array.from({ length: 22 }, (_, i) => (
         <div key={i} className="flex h-[30px] items-center gap-3 px-3">
           <span className="h-3 w-5 rounded-[2px] bg-raised" />
           <span className="h-3 w-9 rounded-[2px] bg-raised" />

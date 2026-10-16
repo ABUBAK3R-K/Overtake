@@ -1,0 +1,54 @@
+# Ground-effect era (2022-2025). Read through src/eras.py; no other code branches on the season.
+# Every numeric entry carries provenance: `prior` entries are flagged guesses carried from the
+# simulator's earlier constants and are replaced by `measured` ones (n, 95% CI) by
+# scripts/measure_eras.py (Stage 4). Seasons before 2022 also read this file (priors only).
+id: ground_effect
+name: Ground-effect era, 2022-2025
+seasons: [2022, 2023, 2024, 2025]
+shrinkage_k: 4   # pseudo-samples of weight on the pooled estimate for per-circuit entries
+
+pit_loss:
+  green:
+    pooled: {value: 22.0, provenance: {kind: prior, note: "simulator constant PIT_LOSS_RACING before the era split"}}
+    circuits: {}   # <circuit>: {value (shrunk), raw, n, ci95} written by scripts/measure_eras.py
+  safety_car:
+    pooled: {value: 12.5, provenance: {kind: prior, note: "simulator constant PIT_LOSS_SAFETY_CAR before the era split"}}
+    circuits: {}
+
+safety_car_rates:
+  # Per-race probability of at least one deployment; per-circuit values shrunk toward pooled.
+  pooled_sc: {value: null, provenance: {kind: prior, note: "to be measured in Stage 4; configs/safety_car_rates.json is the pre-split calibration"}}
+  pooled_vsc: {value: null, provenance: {kind: prior, note: "to be measured in Stage 4"}}
+  circuits: {}
+
+compound_allocation:
+  # C-number -> soft/medium/hard per race is Pirelli's nomination and is not in FastF1/OpenF1
+  # data, so it is not invented here. Observed dry labels per race are recorded by Stage 4.
+  source: not_in_ingested_data
+  per_race: {}
+
+overtaking_aid:
+  kind: drs
+  gap_threshold_s: 1.0
+  edge_feature: aid_range        # GNN edge attribute: trailing car within gap_threshold_s of the car ahead
+  provenance: {kind: prior, note: "FIA DRS detection window; matches src/preprocessing/graph.py DRS_GAP_THRESHOLD"}
+
+grid:
+  size: {value: 20, provenance: {kind: prior, note: "10 teams x 2 cars; verified per race in the data-quality report"}}
+
+format:
+  sprint_weekends: handled   # sprints are stored with format=sprint and excluded from strategy backtests
+
+points:
+  race:
+    value: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1]
+    provenance: {kind: prior, note: "regulations; checked against OpenF1 session_result.points for 2025 in Stage 4"}
+  sprint:
+    value: [8, 7, 6, 5, 4, 3, 2, 1]
+    provenance: {kind: prior, note: "regulations; checked against OpenF1 session_result.points in Stage 4"}
+
+mandatory_compound_rule:
+  # Dry races: a finisher must use at least two different dry compounds. VERIFIED FROM DATA in Stage 4.
+  min_distinct_dry_compounds: 2
+  status: unverified
+  provenance: {kind: prior, note: "regulation; Stage 4 measures the share of dry-race finishers that did so"}
