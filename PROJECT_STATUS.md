@@ -417,6 +417,7 @@ Newest first. One line per commit: `date · who · what changed`.
 
 | Date | Who | Change |
 | --- | --- | --- |
+| 2026-10-16 | Abubaker | fix(frontend): landing race list kept culling rows on scroll (virtualizer scrollMargin); new Overtake logo (two overtaking chevrons) as Wordmark and favicon |
 | 2026-10-15 | Abubaker | docs: update design specs, project status, Dockerfile multi-stage build, and guidelines |
 | 2026-10-15 | Abubaker | feat(frontend): implement Driver telemetry, Model eval views, and verification scripts |
 | 2026-10-15 | Abubaker | feat(frontend): implement Strategy, Simulation ridgeline, and Tyre degradation views |

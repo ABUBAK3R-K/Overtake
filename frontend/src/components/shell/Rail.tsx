@@ -108,9 +108,10 @@ export function TabBar() {
 
 export function Wordmark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 28 28" className={cn("size-7", className)} role="img" aria-label="Overtake">
-      <circle cx="14" cy="14" r="10.5" fill="none" stroke="var(--text)" strokeWidth="2.4" />
-      <circle cx="14" cy="14" r="4" fill="var(--text)" />
+    <svg viewBox="0 0 32 32" className={cn("size-7", className)} role="img" aria-label="Overtake">
+      <rect width="32" height="32" rx="7" fill="#10202B" />
+      <path d="M4 8h5l7 8-7 8H4l7-8z" fill="#EEF3F4" fillOpacity=".55" />
+      <path d="M13 8h6l8 8-8 8h-6l8-8z" fill="#E10600" stroke="#10202B" strokeWidth="1.6" strokeLinejoin="round" paintOrder="stroke" />
     </svg>
   );
 }

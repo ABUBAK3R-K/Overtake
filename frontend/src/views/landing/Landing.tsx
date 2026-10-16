@@ -2,7 +2,7 @@ import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { Moon, Search, Sun } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { FlagGlyph } from "@/components/f1/TrackStatus";
 import { Wordmark } from "@/components/shell/Rail";
@@ -44,7 +44,7 @@ export default function Landing() {
     <div className="min-h-dvh bg-tarmac">
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-4 pt-5 md:px-8">
         <Wordmark />
-        <span className="text-[17px] font-semibold">Overtake</span>
+        <span className="text-[17px] font-semibold tracking-[-0.01em]">Overtake</span>
         <button
           type="button"
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
@@ -202,7 +202,16 @@ function Library({ library }: { library?: LibraryRace[] }) {
       .filter((r) => !needle || `${placeName(r.race_id)} ${r.event_name} ${r.circuit} ${r.season}`.toLowerCase().includes(needle))
       .sort((a, b) => b.season - a.season || a.round - b.round);
   }, [library, q, season, filters]);
-  const v = useWindowVirtualizer({ count: rows.length, estimateSize: () => 64, overscan: 8 });
+  const listRef = useRef<HTMLDivElement>(null);
+  const [scrollMargin, setScrollMargin] = useState(0);
+  // The list sits far down the page; the window virtualizer must know its offset or it culls rows as you scroll.
+  useLayoutEffect(() => {
+    const measure = () => setScrollMargin((listRef.current?.getBoundingClientRect().top ?? 0) + window.scrollY);
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [rows.length, library]);
+  const v = useWindowVirtualizer({ count: rows.length, estimateSize: () => 64, overscan: 8, scrollMargin });
   const toggle = (f: Filter) => setFilters((fs) => (fs.includes(f) ? fs.filter((x) => x !== f) : [...fs, f]));
 
   return (
@@ -258,7 +267,7 @@ function Library({ library }: { library?: LibraryRace[] }) {
       {library && rows.length === 0 ? (
         <p className="py-8 text-text-2">No race matches. Clear a filter or try another name.</p>
       ) : (
-        <div role="list" className="relative" style={{ height: v.getTotalSize() }}>
+        <div ref={listRef} role="list" className="relative" style={{ height: v.getTotalSize() }}>
           {v.getVirtualItems().map((item) => {
             const r = rows[item.index];
             return (
