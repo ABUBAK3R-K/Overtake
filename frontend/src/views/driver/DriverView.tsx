@@ -113,7 +113,9 @@ function TelemetryError({ message }: { message: string }) {
   const noCache = /cache|No such file|not found|offline/i.test(message);
   return (
     <div className="max-w-[70ch] px-4 py-8 md:px-6">
-      <p className="font-semibold">The telemetry for this lap did not load.</p>
+      <p className="font-semibold">
+        {/^No car telemetry/.test(message) ? "Car telemetry is not available for this race." : "The telemetry for this lap did not load."}
+      </p>
       <p className="mt-1 text-text-2">{message}</p>
       {noCache && (
         <p className="mt-3 text-text-2">

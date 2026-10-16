@@ -313,20 +313,30 @@ def main() -> None:
         out["_strategy_mix"] = {"stops_share": {int(s): float(v) for s, v in dist.items()},
                                 "mean_stops": float(fin["stops"].mean()), "one_stop_win_share": one_stop_wins, "n_races": int(len(win))}
 
-        # rule check: >= 2 distinct dry compounds among finishers of dry races
+        # rule check: >= 2 distinct dry compounds among classified finishers of dry races. A finisher with laps of
+        # unknown compound (a tyre change missing from the source) cannot be checked, so it is counted separately
+        # instead of as a violation.
         dry = [r for r in rids if r not in wet]
-        used = tyres[tyres.race_id.isin(dry) & tyres.compound.isin(COMPOUNDS)].groupby(["race_id", "driver"])["compound"].nunique().rename("n")
-        fin2 = fin[fin.race_id.isin(dry)].merge(used.reset_index(), how="left", on=["race_id", "driver"]).fillna({"n": 0})
-        comply = float((fin2["n"] >= 2).mean()) if len(fin2) else float("nan")
-        ci_rule = wilson(int((fin2["n"] >= 2).sum()), len(fin2))
+        t = tyres[tyres.race_id.isin(dry)]
+        known = t[t.compound.isin(COMPOUNDS)].groupby(["race_id", "driver"])["compound"].nunique().rename("n_known")
+        unk = t[t.compound.isna()].groupby(["race_id", "driver"]).size().rename("n_unknown")
+        fin2 = fin[fin.race_id.isin(dry)].merge(known.reset_index(), how="left", on=["race_id", "driver"]).merge(
+            unk.reset_index(), how="left", on=["race_id", "driver"]).fillna({"n_known": 0, "n_unknown": 0})
+        ok = int((fin2["n_known"] >= 2).sum())
+        unverifiable = int(((fin2["n_known"] < 2) & (fin2["n_unknown"] > 0)).sum())
+        violating = int(((fin2["n_known"] < 2) & (fin2["n_unknown"] == 0)).sum())
+        checked = ok + violating
+        comply = ok / checked if checked else float("nan")
+        ci_rule = wilson(ok, checked)
         doc += ["### Mandatory-compound rule (measured)", "",
-                f"{comply:.1%} of {len(fin2)} classified finishers in {len(dry)} dry races used two or more dry compounds "
-                f"({ci_rule[0]:.1%} to {ci_rule[1]:.1%}).", ""]
+                f"Of {len(fin2)} classified finishers in {len(dry)} dry races: {ok} used two or more dry compounds, "
+                f"{violating} used only one, and {unverifiable} cannot be checked (laps of unknown compound in the source). "
+                f"Compliance among the {checked} checkable finishers: {comply:.1%} ({ci_rule[0]:.1%} to {ci_rule[1]:.1%}).", ""]
         out["mandatory_compound_rule"] = {
             "min_distinct_dry_compounds": 2,
-            "status": "verified_from_data" if comply >= 0.98 else "NOT_confirmed_by_data",
-            "provenance": {"kind": "measured", "n": int(len(fin2)), "ci95": [round(x, 4) for x in ci_rule],
-                           "note": f"share of classified dry-race finishers using >= 2 dry compounds = {comply:.4f}"},
+            "status": "verified_from_data" if ci_rule[1] >= 0.98 and comply >= 0.98 else "NOT_confirmed_by_data",
+            "provenance": {"kind": "measured", "n": int(checked), "ci95": [round(x, 4) for x in ci_rule],
+                           "note": f"{ok} of {checked} checkable classified dry-race finishers used >= 2 dry compounds; {unverifiable} unverifiable"},
         }
         measured[name] = out
 

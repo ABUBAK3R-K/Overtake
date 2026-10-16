@@ -52,3 +52,10 @@ mandatory_compound_rule:
   min_distinct_dry_compounds: 2
   status: unverified
   provenance: {kind: prior, note: "regulation; Stage 4 measures the share of dry-race finishers that did so"}
+
+weak_signal:
+  # A call is flagged as resting on weak tyre signal when the tyre model's predicted wear differs by less than
+  # this between the three dry compounds at the horizon below. Starting point: half the measured 2022-25
+  # within-race spread (0.041 s per lap of age, about 0.8 s over 20 laps; docs/era-findings.md).
+  horizon_laps: 20
+  compound_spread_s: {value: 0.4, provenance: {kind: prior, note: "half the measured 2022-25 within-race compound spread over 20 laps"}}

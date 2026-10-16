@@ -186,22 +186,39 @@ function factLine(r: LibraryRace) {
 
 type Filter = "wet" | "sc" | "red";
 
+/** Era ids come from the API (configs/eras): older seasons, ground effect, 2026 regulations. */
+const ERA_LABEL: Record<string, string> = { pre_2022: "2018 to 2021", ground_effect: "2022 to 2025", reg_2026: "2026 rules" };
+const eraLabel = (r: LibraryRace) => ERA_LABEL[r.era ?? ""] ?? "";
+
+function Badge({ children, title, className }: { children: React.ReactNode; title?: string; className?: string }) {
+  return (
+    <span title={title} className={cn("rounded-[3px] border border-edge/60 px-1.5 whitespace-nowrap", className)}>
+      {children}
+    </span>
+  );
+}
+
 function Library({ library }: { library?: LibraryRace[] }) {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [season, setSeason] = useState("all");
+  const [era, setEra] = useState("all");
+  const [format, setFormat] = useState("all");
   const [filters, setFilters] = useState<Filter[]>([]);
   const seasons = useMemo(() => [...new Set((library ?? []).map((r) => r.season))].sort((a, b) => b - a), [library]);
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return (library ?? [])
       .filter((r) => season === "all" || String(r.season) === season)
+      .filter((r) => era === "all" || r.era === era)
+      .filter((r) => format === "all" || (r.format ?? "race") === format)
       .filter((r) => !filters.includes("wet") || r.wet || r.mixed)
       .filter((r) => !filters.includes("sc") || (r.sc_deployments ?? 0) + (r.vsc_deployments ?? 0) > 0)
       .filter((r) => !filters.includes("red") || (r.red_flag_laps ?? 0) > 0)
       .filter((r) => !needle || `${placeName(r.race_id)} ${r.event_name} ${r.circuit} ${r.season}`.toLowerCase().includes(needle))
-      .sort((a, b) => b.season - a.season || a.round - b.round);
-  }, [library, q, season, filters]);
+      // within a weekend the sprint comes before the Grand Prix
+      .sort((a, b) => b.season - a.season || a.round - b.round || Number(b.format === "sprint") - Number(a.format === "sprint"));
+  }, [library, q, season, era, format, filters]);
   const listRef = useRef<HTMLDivElement>(null);
   const [scrollMargin, setScrollMargin] = useState(0);
   // The list sits far down the page; the window virtualizer must know its offset or it culls rows as you scroll.
@@ -237,6 +254,31 @@ function Library({ library }: { library?: LibraryRace[] }) {
             value={season}
             onChange={setSeason}
             options={[{ value: "all", label: "All seasons" }, ...seasons.map((s) => ({ value: String(s), label: String(s) }))]}
+          />
+        </div>
+        <div className="max-w-full overflow-x-auto">
+          <Segmented
+            label="Regulations"
+            value={era}
+            onChange={setEra}
+            options={[
+              { value: "all", label: "All eras" },
+              { value: "reg_2026", label: ERA_LABEL.reg_2026 },
+              { value: "ground_effect", label: ERA_LABEL.ground_effect },
+              { value: "pre_2022", label: ERA_LABEL.pre_2022 },
+            ]}
+          />
+        </div>
+        <div className="max-w-full overflow-x-auto">
+          <Segmented
+            label="Session"
+            value={format}
+            onChange={setFormat}
+            options={[
+              { value: "all", label: "Races and sprints" },
+              { value: "race", label: "Races" },
+              { value: "sprint", label: "Sprints" },
+            ]}
           />
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Conditions">
@@ -287,11 +329,19 @@ function Library({ library }: { library?: LibraryRace[] }) {
                     <span className="block truncate font-semibold">
                       {placeName(r.race_id)} {r.season}
                     </span>
-                    <span className="block truncate t-small text-text-2">{r.circuit}, {r.total_laps} laps</span>
+                    <span className="block truncate t-small text-text-2">
+                      {r.circuit}, {r.total_laps} laps{r.format === "sprint" ? ", sprint" : ""}
+                    </span>
                   </span>
                   <span className="hidden min-w-0 truncate text-text-2 md:block">{r.why ?? factLine(r)}</span>
                   <span className="flex items-center gap-2 pr-1 t-small text-text-2">
-                    {(r.wet || r.mixed) && <span className="rounded-[3px] border border-edge/60 px-1.5">{r.wet ? "Wet" : "Mixed"}</span>}
+                    {r.format === "sprint" && <Badge className="border-text/60 font-semibold text-text">Sprint</Badge>}
+                    {r.new_circuit && <Badge title="No earlier Formula 1 data for this circuit in the library">New circuit</Badge>}
+                    {r.has_telemetry === false && (
+                      <Badge className="hidden md:inline" title="Per-lap telemetry is not ingested for this session">No telemetry</Badge>
+                    )}
+                    {eraLabel(r) && <Badge className="hidden lg:inline">{eraLabel(r)}</Badge>}
+                    {(r.wet || r.mixed) && <Badge>{r.wet ? "Wet" : "Mixed"}</Badge>}
                     {(r.sc_deployments ?? 0) > 0 && (
                       <span className="inline-flex items-center gap-1"><FlagGlyph kind="yellow" /> {r.sc_deployments}</span>
                     )}

@@ -3,11 +3,12 @@ mandatory_compound_rule:
   min_distinct_dry_compounds: 2
   provenance:
     ci95:
-    - 0.9779
-    - 0.9905
+    - 0.982
+    - 0.9932
     kind: measured
-    n: 1446
-    note: share of classified dry-race finishers using >= 2 dry compounds = 0.9855
+    n: 1441
+    note: 1425 of 1441 checkable classified dry-race finishers used >= 2 dry compounds;
+      5 unverifiable
   status: verified_from_data
 pit_loss:
   green:

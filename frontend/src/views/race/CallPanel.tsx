@@ -159,6 +159,11 @@ function Call({ copy, shown }: { copy: CallCopy; shown: Shown }) {
           <span className="text-call-ink-2">{copy.confidence.sentence}</span>
         </p>
       </div>
+      {copy.notes.map((n) => (
+        <p key={n} className="mt-2 text-[13px] leading-snug text-call-ink-2">
+          {n}
+        </p>
+      ))}
       <p className="mt-3 t-small text-call-ink-2">
         {engineLabel} engine,{" "}
         {shown.engine === "rl" ? "trained policy checked" : <>{CALL_SIMS} <Term term="monteCarlo">simulated races</Term></>}{" "}

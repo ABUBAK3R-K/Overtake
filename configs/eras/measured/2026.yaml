@@ -3,184 +3,185 @@ mandatory_compound_rule:
   min_distinct_dry_compounds: 2
   provenance:
     ci95:
-    - 0.9445
-    - 0.9843
+    - 0.9811
+    - 0.9994
     kind: measured
-    n: 303
-    note: share of classified dry-race finishers using >= 2 dry compounds = 0.9703
-  status: NOT_confirmed_by_data
+    n: 295
+    note: 294 of 295 checkable classified dry-race finishers used >= 2 dry compounds;
+      8 unverifiable
+  status: verified_from_data
 pit_loss:
   green:
     circuits:
       australia:
         provenance:
           ci95:
-          - 6.42
-          - 11.83
+          - 22.68
+          - 32.85
           kind: measured
-          n: 8
+          n: 9
           note: shrunk toward the era pooled mean with k=4
-        raw: 8.82
-        value: 13.8
+        raw: 27.54
+        value: 26.52
       austria:
         provenance:
           ci95:
-          - 21.08
-          - 22.21
+          - 21.07
+          - 22.2
           kind: measured
           n: 33
           note: shrunk toward the era pooled mean with k=4
         raw: 21.62
-        value: 21.85
+        value: 21.9
       belgium:
         provenance:
           ci95:
-          - 20.74
-          - 26.36
+          - 20.88
+          - 26.25
           kind: measured
           n: 8
           note: shrunk toward the era pooled mean with k=4
         raw: 23.37
-        value: 23.49
+        value: 23.65
       britain:
         provenance:
           ci95:
-          - 22.39
-          - 30.2
+          - 22.42
+          - 30.45
           kind: measured
           n: 23
           note: shrunk toward the era pooled mean with k=4
         raw: 26.03
-        value: 25.7
+        value: 25.77
       canada:
         provenance:
           ci95:
-          - 24.57
-          - 28.78
+          - 24.56
+          - 28.66
           kind: measured
           n: 16
           note: shrunk toward the era pooled mean with k=4
         raw: 26.56
-        value: 26.0
+        value: 26.1
       china:
         provenance:
           ci95:
           - 28.51
-          - 42.35
+          - 42.27
           kind: measured
           n: 6
           note: shrunk toward the era pooled mean with k=4
         raw: 35.0
-        value: 30.5
+        value: 30.69
       hungary:
         provenance:
           ci95:
-          - 21.8
-          - 23.44
+          - 21.81
+          - 23.49
           kind: measured
           n: 36
           note: shrunk toward the era pooled mean with k=4
         raw: 22.53
-        value: 22.65
+        value: 22.7
       japan:
         provenance:
           ci95:
-          - 25.19
-          - 37.71
+          - 24.97
+          - 37.48
           kind: measured
           n: 14
           note: shrunk toward the era pooled mean with k=4
         raw: 30.95
-        value: 29.35
+        value: 29.45
       madrid:
         provenance:
           ci95:
-          - 26.88
-          - 31.76
+          - 26.96
+          - 31.77
           kind: measured
           n: 14
           note: shrunk toward the era pooled mean with k=4
         raw: 28.87
-        value: 27.73
+        value: 27.84
       malaysia:
         provenance:
           ci95:
-          - 25.91
-          - 30.2
+          - 25.83
+          - 30.25
           kind: measured
           n: 29
           note: shrunk toward the era pooled mean with k=4
         raw: 27.7
-        value: 27.22
+        value: 27.28
       miami:
         provenance:
           ci95:
-          - 18.61
-          - 20.01
+          - 18.65
+          - 20.0
           kind: measured
           n: 19
           note: shrunk toward the era pooled mean with k=4
         raw: 19.32
-        value: 20.09
+        value: 20.17
       monaco:
         provenance:
           ci95:
-          - 20.2
-          - 22.46
+          - 20.29
+          - 22.48
           kind: measured
           n: 18
           note: shrunk toward the era pooled mean with k=4
         raw: 21.42
-        value: 21.84
+        value: 21.93
       netherlands:
         provenance:
           ci95:
-          - 18.77
-          - 21.86
+          - 18.75
+          - 21.82
           kind: measured
           n: 37
           note: shrunk toward the era pooled mean with k=4
         raw: 20.04
-        value: 20.4
+        value: 20.45
       singapore:
         provenance:
           ci95:
           - 23.42
-          - 25.31
+          - 25.3
           kind: measured
           n: 20
           note: shrunk toward the era pooled mean with k=4
         raw: 24.29
-        value: 24.2
+        value: 24.28
       spain:
         provenance:
           ci95:
           - 23.72
-          - 25.58
+          - 25.59
           kind: measured
           n: 40
           note: shrunk toward the era pooled mean with k=4
         raw: 24.53
-        value: 24.46
+        value: 24.5
     pooled:
       provenance:
         ci95:
-        - 23.06
-        - 24.47
+        - 23.55
+        - 24.92
         kind: measured
-        n: 323
-      value: 23.75
+        n: 324
+      value: 24.22
   safety_car:
     measured_unadopted:
       provenance:
         ci95:
-        - 20.87
-        - 31.46
+        - 21.31
+        - 31.82
         kind: measured
         n: 16
         note: n = races; mean of per-race median SC/VSC stop loss; NOT used by the
           simulator (weakly identified)
-      value: 26.08
+      value: 26.39
 points:
   race:
     provenance:

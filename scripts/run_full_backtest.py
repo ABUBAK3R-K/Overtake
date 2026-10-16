@@ -150,6 +150,7 @@ def write_report(rows: list[dict], engines: tuple[str, ...], args) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--max-races", type=int, default=None)
+    parser.add_argument("--seasons", type=int, nargs="+", default=None, help="only these seasons (default: all)")
     parser.add_argument("--decision-points-per-race", type=int, default=2)
     parser.add_argument("--engine-sims", type=int, default=60, help="sims each engine uses to choose")
     parser.add_argument("--eval-sims", type=int, default=200, help="sims per strategy in the common re-score")
@@ -168,7 +169,10 @@ def main() -> int:
 
     if not args.report_only:
         done = {r["race_id"] for r in rows if r.get("race_done")}
-        race_ids = [r["race_id"] for r in load_race_list()]
+        # Sprints and sessions with a measured source-data hole are never part of a strategy backtest.
+        race_ids = [r["race_id"] for r in load_race_list()
+                    if r["format"] == "race" and not r["exclude_from_models"]
+                    and (args.seasons is None or r["season"] in args.seasons)]
         if args.max_races:
             race_ids = race_ids[: args.max_races]
         todo = [rid for rid in race_ids if rid not in done]

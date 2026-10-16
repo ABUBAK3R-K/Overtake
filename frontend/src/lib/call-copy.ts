@@ -28,6 +28,8 @@ export interface CallCopy {
   vs: { label: string; value: number | null };
   chance: { label: string; value: number | undefined };
   confidence: Confidence;
+  /** Caveats from the server when the call rests on weak signal. */
+  notes: string[];
 }
 
 /** Which result matters for a driver expected around `pos`. The simulator
@@ -65,6 +67,18 @@ function confidenceFor(rec: StrategyRec, lap: number): Confidence {
   }
   const [a, b] = sorted;
   if (!a || !b) return { level: 1, label: "Close call", sentence: "Only one plan was simulated." };
+  // The server compares plans race by race on shared random draws and says when the gap is within noise.
+  if (rec.coin_flip) {
+    const d = rec.vs_stay_out ?? rec.vs_runner_up;
+    const against = rec.vs_stay_out ? "staying out" : planPhrase(b, lap);
+    return {
+      level: 1,
+      label: "Close call",
+      sentence: d
+        ? `This is a coin flip against ${against}: the simulated difference, ${fixed(Math.abs(d.mean_diff), 2)} places, is within the noise of ${d.n} simulated races.`
+        : "The simulated difference is within the noise.",
+    };
+  }
   // Game theory spends sims // 5 per (plan, rival reply) pair: see backend/main.py.
   const n = rec.engine === "gametheory" ? Math.max(20, CALL_SIMS / 5) : CALL_SIMS;
   const diff = b.expected_position - a.expected_position;
@@ -119,5 +133,5 @@ export function buildCall(rec: StrategyRec, lap: number, currentCompound?: Compo
 
   const chance = { label: st.chance, value: rec[st.key] };
 
-  return { headline, detail, expectedPosition: pos, vs, chance, confidence: confidenceFor(rec, lap) };
+  return { headline, detail, expectedPosition: pos, vs, chance, confidence: confidenceFor(rec, lap), notes: rec.signal_notes ?? [] };
 }

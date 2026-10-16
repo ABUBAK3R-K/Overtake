@@ -54,6 +54,7 @@ def table(rows: list[dict], split: str, era: str, slice_: str = "all") -> pd.Dat
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", default=",".join(E.MODELS))
+    ap.add_argument("--fresh", action="store_true", help="ignore cached predictions")
     ap.add_argument("--quick", action="store_true", help="fewer bootstrap draws")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -61,11 +62,24 @@ def main() -> None:
 
     frame = E.tyre_frame()
     print(f"{frame['race_id'].nunique()} races, {len(frame)} wear-target laps", flush=True)
+    # Each stage is cached to disk as soon as it finishes (a crash or an out-of-memory kill costs one stage, not all).
+    cache = ROOT / "data" / "cache" / "era_preds"
+    cache.mkdir(parents=True, exist_ok=True)
+
+    def staged(name, fn):
+        path = cache / f"{name}.parquet"
+        if path.exists() and not args.fresh:
+            print(f"{name}: using cached predictions", flush=True)
+            return pd.read_parquet(path)
+        out = fn()
+        out.to_parquet(path, index=False)
+        return out
+
     results = {
-        "ground_effect": E.walk_forward(frame, "ground_effect", 2025, models),
-        "reg_2026": E.walk_forward(frame, "reg_2026", 2026, models),
+        "ground_effect": staged("ground_effect_2025", lambda: E.walk_forward(frame, "ground_effect", 2025, models)),
+        "reg_2026": staged("reg_2026", lambda: E.walk_forward(frame, "reg_2026", 2026, models)),
     }
-    cold = E.cold_start(frame, models)
+    cold = staged("cold_start", lambda: E.cold_start(frame, models))
     all_rows: list[dict] = []
     for preds in (*results.values(), cold):
         all_rows += E.score(preds, n_boot=300 if args.quick else 1000)

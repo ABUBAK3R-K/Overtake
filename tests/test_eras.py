@@ -59,7 +59,7 @@ def test_shrinkage_moves_small_samples_toward_pooled():
 def test_pre_2022_priors_are_flagged_unverified():
     unverified = get_era(2026).unverified()
     assert "overtaking_aid" in unverified          # the 2026 aid's effect is not measured yet
-    assert all(p.split(".")[0] in {"pit_loss", "safety_car_rates", "overtaking_aid", "grid", "points", "mandatory_compound_rule"} for p in unverified)
+    assert all(p.split(".")[0] in {"pit_loss", "safety_car_rates", "overtaking_aid", "grid", "points", "mandatory_compound_rule", "weak_signal"} for p in unverified)
 
 
 def test_no_scattered_era_checks_in_code():

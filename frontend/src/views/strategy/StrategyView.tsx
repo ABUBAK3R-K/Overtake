@@ -127,6 +127,11 @@ function Why({ rec, frame, lap, wear, scChance }: { rec?: StrategyRec; frame?: F
           <p>
             <span className="font-semibold">{copy.confidence.label}.</span> <span className="text-text-2">{copy.confidence.sentence}</span>
           </p>
+          {copy.notes.map((n) => (
+            <p key={n} className="mt-2 text-text-2">
+              {n}
+            </p>
+          ))}
           {changes.length > 0 && (
             <>
               <p className="mt-3 font-semibold">What would change it</p>

@@ -89,6 +89,14 @@ export interface Candidate {
   vs_rival_options?: Record<string, number>;
 }
 
+/** Plan A minus plan B in finishing position, per simulated race (negative = A finishes ahead). */
+export interface PairedDifference {
+  mean_diff: number;
+  ci_95: [number, number];
+  n: number;
+  coin_flip: boolean;
+}
+
 export interface StrategyRec {
   target_driver: string;
   engine: Engine;
@@ -103,6 +111,13 @@ export interface StrategyRec {
   podium_prob: number;
   points_prob?: number;
   reasoning?: string;
+  /** Simulated races per plan, and whether the call is within simulation noise (paired 95% interval spans zero). */
+  n_sims?: number;
+  coin_flip?: boolean;
+  vs_stay_out?: PairedDifference | null;
+  vs_runner_up?: (PairedDifference & { plan: string }) | null;
+  /** Plain-language caveats when the call rests on weak signal (near-equal compounds, unseen circuit). */
+  signal_notes?: string[];
   strategy?: { name: string; pit_laps: number[]; compounds: Compound[] };
   candidates?: Candidate[];
   rival_driver?: string;

@@ -502,6 +502,9 @@ def score_decision_point_fair(
                 "strategy": rec["strategy"],
                 "self_expected_position": float(rec["expected_position"]),
                 "confidence": rec.get("confidence"),
+                # paired-comparison fields (search engine): is the pick within simulation noise of the alternative?
+                "coin_flip": rec.get("coin_flip"),
+                "vs_stay_out": rec.get("vs_stay_out"),
                 "seconds": round(time.time() - t0, 1),
             }
         except Exception as exc:  # noqa: BLE001 — one engine failing mustn't sink the point

@@ -639,6 +639,17 @@ def get_models_summary() -> dict[str, Any]:
     }
 
 
+def _require_car_telemetry(race_id: str) -> None:
+    """Raw car telemetry (speed/throttle/brake over distance) comes from the FastF1 cache, which only exists
+    for 2018-2024. 2025+ races are ingested from OpenF1 without it (F1's archive no longer serves FastF1)."""
+    race = next((r for r in load_race_list() if r["race_id"] == race_id), None)
+    if race is not None and race["source"] == "openf1":
+        raise HTTPException(
+            status_code=404,
+            detail=f"No car telemetry for {race_id}: 2025 and later races are ingested from OpenF1 without the "
+                   "FastF1 telemetry cache, so the per-corner and trace views are not available for them yet.")
+
+
 @app.get("/api/corner-analysis/{race_id}/{driver}/{lap}")
 def get_corner_analysis(
     race_id: str,
@@ -658,6 +669,7 @@ def get_corner_analysis(
     The first request for a given race can take tens of seconds even from
     local cache; later requests for the same race are fast.
     """
+    _require_car_telemetry(race_id)
     try:
         if benchmark_driver is None or benchmark_lap is None:
             fastest = get_replay_session(race_id).seek(lap).fastest_lap or {}
@@ -856,6 +868,7 @@ def get_telemetry_trace(
     benchmark defaults to the fastest lap set so far (as of `lap`, from the
     replay), never one from later in the race. Needs the FastF1 cache."""
     from src.performance.corner import _cached_session, get_corner_boundaries
+    _require_car_telemetry(race_id)
     try:
         if benchmark_driver is None or benchmark_lap is None:
             fastest = get_replay_session(race_id).seek(lap).fastest_lap or {}

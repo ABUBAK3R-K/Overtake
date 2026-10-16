@@ -32,6 +32,10 @@ from src.ingestion import openf1_client as of1
 
 log = logging.getLogger("overtake.ingestion.openf1_session")
 
+# OpenF1 location -> the name FastF1 used for the same circuit, so a track is one circuit across all seasons
+# (the circuit-aware models key on this name). Checked for every ingested slug; only Miami differed.
+CIRCUIT_ALIASES = {"Miami Gardens": "Miami"}
+
 UNKNOWN_COMPOUNDS = {"UNKNOWN", "TEST_UNKNOWN", "", "NONE", None}
 
 
@@ -52,7 +56,7 @@ class OpenF1Session:
         meeting = of1.get("meetings", meeting_key=info["meeting_key"])[0]
         self.session_key = session_key
         self.corrections: dict[str, int] = {}  # what the adapter filled in or dropped, for the data-quality report
-        self.event = {"EventName": meeting["meeting_name"], "Location": info["location"]}
+        self.event = {"EventName": meeting["meeting_name"], "Location": CIRCUIT_ALIASES.get(info["location"], info["location"])}
         self.t0_date = pd.Timestamp(info["date_start"]).tz_convert("UTC").tz_localize(None)
         self.session_end = pd.Timestamp(info["date_end"]).tz_convert("UTC").tz_localize(None)
 
@@ -324,6 +328,10 @@ class OpenF1Session:
             "TrackStatus": L["TrackStatus"], "Stint": L["Stint"], "Compound": L["Compound"],
             "TyreLife": L["TyreLife"], "FreshTyre": L["FreshTyre"].astype(bool),
             "IsAccurate": accurate,
+            # speed traps (km/h) at intermediate 1, intermediate 2 and the speed-trap line, FastF1's names;
+            # not part of the main tables (see scripts/build_speed_traps.py)
+            "SpeedI1": L["i1_speed"].astype(float), "SpeedI2": L["i2_speed"].astype(float),
+            "SpeedST": L["st_speed"].astype(float),
         })
         return out.reset_index(drop=True)
 

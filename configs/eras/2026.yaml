@@ -52,3 +52,7 @@ mandatory_compound_rule:
   min_distinct_dry_compounds: 2
   status: unverified
   provenance: {kind: prior, note: "NOT assumed to carry over; Stage 4 measures it from the 2026 races"}
+
+weak_signal:
+  horizon_laps: 20
+  compound_spread_s: {value: 0.4, provenance: {kind: prior, note: "carried from the ground-effect profile; the 2026 spread is wider but from only 10 races, so it is not tightened"}}

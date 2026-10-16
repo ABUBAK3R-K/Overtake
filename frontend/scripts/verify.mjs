@@ -7,12 +7,16 @@
 import AxeBuilder from "@axe-core/playwright";
 import { chromium } from "playwright";
 
-const base = "http://127.0.0.1:8000";
+const base = process.env.VERIFY_BASE ?? "http://127.0.0.1:8000";
+// VERIFY_RACE=2026_singapore node scripts/verify.mjs   (default 2023_bahrain)
+// 2025+ races are ingested from OpenF1 without car telemetry, so their Driver view shows a message instead.
+const RACE = process.env.VERIFY_RACE ?? "2023_bahrain";
+const NO_TELEMETRY = Number(RACE.slice(0, 4)) >= 2025;
 const browser = await chromium.launch({ channel: "chrome" });
 let failed = 0;
 const check = (ok, msg) => (console.log(`${ok ? "PASS" : "FAIL"} ${msg}`), ok || failed++);
 
-async function open(theme, path = "/2023_bahrain/race?lap=10&driver=VER") {
+async function open(theme, path = `/${RACE}/race?lap=10&driver=${process.env.VERIFY_DRIVER ?? "VER"}`) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await ctx.addInitScript((t) => {
     localStorage.setItem("overtake-theme", t);
@@ -66,11 +70,11 @@ for (const theme of ["dark", "light"]) {
 // 2b. axe on every other page, after its content has loaded
 const PAGES = [
   ["/", "Every race"],
-  ["/2023_bahrain/strategy?lap=20&driver=VER", "Plans, best first"],
-  ["/2023_bahrain/simulation?lap=20&driver=VER", "Finishing position, plan by plan"],
-  ["/2023_bahrain/tyre?lap=20&driver=VER", "ending at"],
-  ["/2023_bahrain/driver?lap=20&driver=VER", "Positive time lost"],
-  ["/2023_bahrain/model?lap=20&driver=VER", "Every decision point"],
+  [`/${RACE}/strategy?lap=20&driver=${process.env.VERIFY_DRIVER ?? "VER"}`, "Plans, best first"],
+  [`/${RACE}/simulation?lap=20&driver=${process.env.VERIFY_DRIVER ?? "VER"}`, "Finishing position, plan by plan"],
+  [`/${RACE}/tyre?lap=20&driver=${process.env.VERIFY_DRIVER ?? "VER"}`, "ending at"],
+  [`/${RACE}/driver?lap=20&driver=${process.env.VERIFY_DRIVER ?? "VER"}`, NO_TELEMETRY ? "No car telemetry" : "Positive time lost"],
+  [`/${RACE}/model?lap=20&driver=${process.env.VERIFY_DRIVER ?? "VER"}`, "Every decision point"],
 ];
 for (const [path, ready] of PAGES) {
   for (const theme of ["dark", "light"]) {

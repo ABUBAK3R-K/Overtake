@@ -95,6 +95,36 @@ def generate_candidate_strategies(
     return candidates
 
 
+def signal_notes(state: RaceState, plan: dict[str, Any]) -> list[str]:
+    """Plain-language caveats for a call that rests on weak signal (era-aware: thresholds come from the era profile).
+
+    * compounds the tyre model cannot tell apart, when the plan involves choosing a compound;
+    * a circuit the tyre model was never trained on.
+    """
+    notes: list[str] = []
+    try:
+        from src.eras import get_era
+        from src.models.tyre import _default_model, predict_tyre_degradation
+        era = get_era(state.race_id)
+        horizon = int(era.get("weak_signal.horizon_laps", 20))
+        threshold = float(era.get("weak_signal.compound_spread_s.value", 0.4))
+        temp = float(state.weather.get("track_temp", 30.0)) if state.weather else 30.0
+        wear = [float(predict_tyre_degradation(c, horizon, state.circuit, temp)) for c in ("SOFT", "MEDIUM", "HARD")]
+        spread = max(wear) - min(wear)
+        if plan.get("pit_laps") and spread < threshold:
+            notes.append(
+                f"The tyre model sees almost no difference between the compounds here (under {threshold:.1f} seconds "
+                f"over {horizon} laps), so the choice of tyre is not what decides this call.")
+        model = _default_model()
+        known = getattr(model, "circuits", None)
+        if known and state.circuit not in known:
+            notes.append(
+                f"{state.circuit} is not in the tyre model's training data, so tyre wear here is estimated from other circuits.")
+    except Exception:
+        log.debug("signal notes unavailable", exc_info=True)
+    return notes
+
+
 def describe_plan(candidate: dict[str, Any], lap: int) -> str:
     """Plain-English plan, e.g. 'stay out', 'box now for Hard', 'box on lap 31 for Medium'."""
     pit_laps = candidate.get("pit_laps") or []
@@ -261,6 +291,7 @@ def get_strategy_recommendation(
         "ci_95": best_candidate["ci_95"],
         "reasoning": reasoning,
         "n_sims": n_sims,
+        "signal_notes": signal_notes(state, best_candidate),
         "coin_flip": coin_flip,
         "vs_stay_out": vs_stay,
         "vs_runner_up": ({**vs_runner, "plan": runner["name"]} if vs_runner is not None else None),

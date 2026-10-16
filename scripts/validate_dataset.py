@@ -35,7 +35,8 @@ def runs(flags: list[bool]) -> int:
 
 def main() -> int:
     con = connect()
-    cfg = {r["race_id"]: r for r in tomllib.load(open(ROOT / "configs" / "races.toml", "rb"))["races"]}
+    from src.ingestion.session import load_race_list  # frozen 2018-2024 list plus the OpenF1 2025+ list
+    cfg = {r["race_id"]: r for r in load_race_list()}
     races = con.sql("select * from races").df().set_index("race_id")
     laps = con.sql("select race_id, driver, lap_number, lap_time, position, track_status from laps").df()
     tyres = con.sql("select race_id, compound from tyres").df()
