@@ -26,6 +26,7 @@ import logging
 from functools import lru_cache
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from src.ingestion.session import load_race_list, load_race_session
@@ -96,10 +97,21 @@ def get_corner_boundaries(session) -> pd.DataFrame:
     return corners[["corner_number", "corner_label", "Distance"]].rename(columns={"Distance": "distance"})
 
 
-def build_corner_telemetry(session, driver: str, lap_number: int) -> pd.DataFrame:
+def build_corner_telemetry(
+    session, driver: str, lap_number: int, reference_length: float | None = None,
+) -> pd.DataFrame:
     """One row per corner for this driver's lap — CornerTelemetry per
     Design.md Section 4, plus ``segment_time_s``/``window_*`` used by
     ``analyze_corner_performance`` below to compute time lost per corner.
+
+    Two things keep the same corner window on the same piece of track in two laps
+    (without them time leaks between neighbouring corners as a mirror image):
+
+    * ``add_distance()`` integrates speed, so each lap's Distance axis drifts by a
+      percent or so. The axis is rescaled so the lap ends at ``reference_length``
+      (compare two laps by giving both the same value; default is the lap's own length).
+    * ``segment_time_s`` is the time between the window edges, interpolated, not the
+      time between the first and last sample inside them (a sample is ~0.25 s at 4 Hz).
     """
     laps = session.laps.pick_drivers([driver]).pick_laps([lap_number])
     if laps.empty:
@@ -107,9 +119,13 @@ def build_corner_telemetry(session, driver: str, lap_number: int) -> pd.DataFram
     lap = laps.iloc[0]
     car = lap.get_car_data().add_distance()
     car = car.assign(t=car["Time"].dt.total_seconds())
-    lap_length = float(car["Distance"].max())
-    if lap_length <= 0:
+    raw_length = float(car["Distance"].max())
+    if raw_length <= 0:
         raise ValueError(f"no telemetry distance for {driver} lap {lap_number}")
+    lap_length = float(reference_length) if reference_length else raw_length
+    car = car.assign(Distance=car["Distance"] * (lap_length / raw_length))
+    dist = np.maximum.accumulate(car["Distance"].to_numpy(dtype=float))
+    tvals = car["t"].to_numpy(dtype=float)
 
     corners = get_corner_boundaries(session)
     windows = _corner_windows(corners["distance"].tolist(), lap_length)
@@ -129,7 +145,7 @@ def build_corner_telemetry(session, driver: str, lap_number: int) -> pd.DataFram
             "throttle_pct": float(seg["Throttle"].mean()),
             "brake_point": brake_point,
             "gear": int(gear_mode.iloc[0]) if not gear_mode.empty else None,
-            "segment_time_s": float(seg["t"].iloc[-1] - seg["t"].iloc[0]),
+            "segment_time_s": float(np.interp(end, dist, tvals) - np.interp(start, dist, tvals)),
             "window_start_m": round(start, 1),
             "window_end_m": round(end, 1),
         })
@@ -198,13 +214,17 @@ def analyze_driver_lap_vs_benchmark(
     fastest lap when not given.
     """
     session = _cached_session(race_id)
-    driver_ct = build_corner_telemetry(session, driver, lap_number)
-
     if benchmark_driver is None or benchmark_lap is None:
         fastest = session.laps.pick_fastest()
         benchmark_driver = benchmark_driver or str(fastest["Driver"])
         benchmark_lap = benchmark_lap or int(fastest["LapNumber"])
-    benchmark_ct = build_corner_telemetry(session, benchmark_driver, benchmark_lap)
+    bench_car = (
+        session.laps.pick_drivers([benchmark_driver]).pick_laps([benchmark_lap]).iloc[0]
+        .get_car_data().add_distance()
+    )
+    ref_length = float(bench_car["Distance"].max())
+    driver_ct = build_corner_telemetry(session, driver, lap_number, reference_length=ref_length)
+    benchmark_ct = build_corner_telemetry(session, benchmark_driver, benchmark_lap, reference_length=ref_length)
 
     result = analyze_corner_performance(driver_ct, benchmark_ct)
     result.update({
