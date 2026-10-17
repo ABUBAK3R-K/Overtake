@@ -67,6 +67,9 @@ export default function Landing() {
   );
 }
 
+/** index.html paints the headline before JavaScript runs; fading it in again would blink it out and back. */
+const STATIC_SHELL = typeof document !== "undefined" && document.getElementById("root")?.hasAttribute("data-static-shell");
+
 /** The one orchestrated entrance (brief §7, item 1): the circuit draws, then the board lands. */
 function Hero() {
   const reduce = useReducedMotion();
@@ -78,14 +81,14 @@ function Hero() {
     <section className="grid items-center gap-10 py-12 md:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
       <div>
         <m.h1
-          initial={reduce ? false : { opacity: 0 }}
+          initial={reduce || STATIC_SHELL ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={t(0)}
           className="max-w-[24ch] text-[34px] leading-[1.12] font-semibold tracking-[-0.02em] text-balance md:text-[44px]"
         >
           Replay any Formula 1 race since 2018, stop on any lap, and hear what an AI race engineer would call.
         </m.h1>
-        <m.p initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={t(0.15)} className="mt-4 max-w-[56ch] text-[15px] text-text-2">
+        <m.p initial={reduce || STATIC_SHELL ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={t(0.15)} className="mt-4 max-w-[56ch] text-[15px] text-text-2">
           It never shows you what had not happened yet. When you want to know whether the call was right, you can reveal it.
         </m.p>
         <m.div initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={t(1.1)} className="mt-7">

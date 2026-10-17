@@ -17,6 +17,29 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Static app shell (Design.md section 10): the page frame is on screen before any JavaScript runs, and React
+      // replaces it. No text for the race views (a race page must never flash another race's name); the landing page
+      // gets its headline, which is the same for every visitor. Class names are the ones the real components use.
+      (function () {
+        var root = document.getElementById("root");
+        if (location.pathname === "/") {
+          root.innerHTML =
+            '<div class="min-h-dvh bg-tarmac"><header class="mx-auto flex max-w-6xl items-center gap-3 px-4 pt-5 md:px-8"><span class="size-7"></span><span class="text-[17px] font-semibold tracking-[-0.01em]">Overtake</span></header>' +
+            '<main class="mx-auto max-w-6xl px-4 pb-24 md:px-8"><section class="grid items-center gap-10 py-12 md:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]"><div>' +
+            '<h1 class="max-w-[24ch] text-[34px] leading-[1.12] font-semibold tracking-[-0.02em] text-balance md:text-[44px]">Replay any Formula 1 race since 2018, stop on any lap, and hear what an AI race engineer would call.</h1>' +
+            '<p class="mt-4 max-w-[56ch] text-[15px] text-text-2">It never shows you what had not happened yet. When you want to know whether the call was right, you can reveal it.</p>' +
+            '</div></section></main></div>';
+        } else {
+          root.innerHTML =
+            '<div class="grid h-dvh grid-cols-1 grid-rows-[auto_auto_1fr] bg-tarmac md:grid-cols-[56px_1fr] lg:grid-cols-[68px_1fr]">' +
+            '<div class="row-span-3 hidden md:block"><nav class="hidden h-full flex-col border-r border-gantry bg-tarmac md:flex"><div class="flex h-[52px] items-center justify-center border-b border-gantry"></div></nav></div>' +
+            '<header class="flex h-[52px] items-center gap-3 border-b border-gantry bg-tarmac px-3 md:px-4"></header>' +
+            '<div class="h-12 border-b border-gantry"></div><main id="main" class="min-h-0 overflow-y-auto pb-16 md:pb-0"></main></div>';
+        }
+        root.setAttribute("data-static-shell", "");
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -101,7 +101,9 @@ for (const [path, ready] of PAGES) {
   await page.keyboard.press("Space");
   lap = await page.evaluate(() => window.__overtake.getState().lap);
   check(lap >= 18 && lap <= 20, `playback 1x for 3.3 s advanced to lap ${lap}`);
-  // drag on the timeline from 30% to 60%
+  // drag on the timeline from 30% to 60% (of this race: the lap count is known once the race list has loaded)
+  await page.waitForFunction(() => window.__overtake.getState().totalLaps > 0, null, { timeout: 30000 });
+  const totalLaps = await page.evaluate(() => window.__overtake.getState().totalLaps);
   const box = await page.locator('[role="slider"][aria-label="Lap"]').boundingBox();
   await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
   await page.mouse.down();
@@ -109,7 +111,7 @@ for (const [path, ready] of PAGES) {
   await page.mouse.up();
   await page.waitForTimeout(1500);
   lap = await page.evaluate(() => window.__overtake.getState().lap);
-  check(lap >= 30 && lap <= 36, `drag on the timeline landed on lap ${lap}`);
+  check(Math.abs(lap - Math.round(totalLaps * 0.6)) <= 3, `drag on the timeline landed on lap ${lap} (60% of ${totalLaps})`);
 
   const reqs = await page.evaluate(() => window.__requests);
   const lapOf = (u) => {

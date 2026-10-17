@@ -66,13 +66,13 @@ pit_loss:
       belgium:
         provenance:
           ci95:
-          - 19.22
-          - 20.43
+          - 19.21
+          - 20.42
           kind: measured
           n: 133
           note: shrunk toward the era pooled mean with k=4
-        raw: 19.78
-        value: 19.89
+        raw: 19.77
+        value: 19.88
       brazil:
         provenance:
           ci95:

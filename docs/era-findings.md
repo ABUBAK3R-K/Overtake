@@ -59,14 +59,14 @@ Of 1446 classified finishers in 81 dry races: 1425 used two or more dry compound
 
 ### Pit loss
 
-514 usable stops of 541 (others: red flag, penalties, damage or outside 5-60 s).
+512 usable stops of 536 (others: red flag, penalties, damage or outside 5-60 s).
 
 | stops | n | mean s | 95% CI |
 |---|---|---|---|
-| green (pooled) | 326 | 24.27 | 23.63 to 24.96 |
-| safety_car (mean of per-race medians) | 188 stops in 16 races | 26.21 | 21.18 to 31.64 |
-| &nbsp;&nbsp;of which sc | 97 stops in 6 races | 30.34 | 22.48 to 38.61 |
-| &nbsp;&nbsp;of which vsc | 91 stops in 12 races | 22.99 | 17.90 to 28.27 |
+| green (pooled) | 324 | 24.29 | 23.62 to 24.99 |
+| safety_car (mean of per-race medians) | 188 stops in 16 races | 26.21 | 21.17 to 31.77 |
+| &nbsp;&nbsp;of which sc | 97 stops in 6 races | 30.34 | 22.49 to 38.90 |
+| &nbsp;&nbsp;of which vsc | 91 stops in 12 races | 22.99 | 17.90 to 28.21 |
 | &nbsp;&nbsp;stop-level spread | 10th / 50th / 90th pct | 10.0 / 23.7 / 48.8 | |
 
 ### Safety car and VSC
@@ -80,11 +80,11 @@ Of 1446 classified finishers in 81 dry races: 1425 used two or more dry compound
 
 | compound | races | mean s/lap | 95% CI |
 |---|---|---|---|
-| Soft | 14 | 0.0687 | 0.0370 to 0.1159 |
-| Medium | 17 | 0.0222 | -0.0182 to 0.0503 |
-| Hard | 14 | 0.0410 | 0.0278 to 0.0550 |
+| Soft | 14 | 0.0687 | 0.0364 to 0.1128 |
+| Medium | 17 | 0.0222 | -0.0203 to 0.0499 |
+| Hard | 14 | 0.0409 | 0.0273 to 0.0557 |
 
-- Spread between the best and worst compound within a race: mean 0.0944 s/lap per lap of age (0.0398 to 0.1636) over 11 races.
+- Spread between the best and worst compound within a race: mean 0.0942 s/lap per lap of age (0.0410 to 0.1612) over 11 races.
 - Races where the hard degrades least of the three: 36% of 11.
 - Share of variance in per-(race, compound) slopes explained (bias-adjusted epsilon-squared): circuit 0%, compound 4%.
 

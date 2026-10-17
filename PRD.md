@@ -101,7 +101,8 @@ Nothing below is deferred — this is a sequence, not a priority cut list, becau
 ## 10. Data Sources
 
 - **FastF1** — primary source, telemetry/laps/timing from the 2018 season onward; the source for the ~60–70 race training set.
-- **OpenF1** — optional supplement for dense in-session granularity on 2023+ races, if the replay feel benefits from it.
+- **OpenF1** — the source for 2025 and 2026. F1's live-timing archive, which FastF1 downloads from, now answers 401 for every session, so FastF1 can only read what it cached (2018–2024). OpenF1's free tier (3 requests/s, 30/min) is throttled, cached and resumable in `src/ingestion/openf1_client.py`; `openf1_session.py` presents it as a FastF1-shaped session so every table and the schema stay unchanged. Historical data only; there is no live mode.
+- **TracingInsights (2026)** — free telemetry repository, used only to cross-check lap counts and lap times (`docs/crosscheck-tracinginsights.md`).
 - **jolpica-f1** — season-level results/standings context (community successor to the retired Ergast API).
 
 ## 11. Risks & Assumptions
@@ -118,3 +119,18 @@ The original 15–20 day plan explicitly deferred the GNN model, RL engine, game
 
 - Final season/circuit list for the ~60–70 race dataset (aim for deliberate diversity, not just "most recent")
 - Cloud hosting target for FR-11's deployment milestone
+
+## 14. 2025 and 2026 extension (era upgrade)
+
+**Scope.** Every 2025 race (24) and every 2026 race completed through the Singapore Grand Prix (17), plus the six 2026 sprints stored as `format=sprint` (extra pace and tyre data, never in strategy backtests). The 2026 regulations get their own profile (`configs/eras/2026.yaml`) instead of being treated as more data: pit loss, SC/VSC rates, the overtaking aid, grid size (22 cars), points and the mandatory-compound rule each carry provenance (measured with n and interval, or a flagged prior).
+
+**Requirements added.**
+| ID | Requirement |
+|---|---|
+| FR-14 | Era-specific rules and constants live in one place (`src/eras.py` + `configs/eras/`); no other code branches on the season. |
+| FR-15 | Every ingested session passes a data-quality report; source-data holes are measured, logged and either corrected (with the correction counted) or the session is excluded from models. |
+| FR-16 | A call states its uncertainty: plans are compared race by race on shared random draws, and a call whose paired 95% interval spans zero is labelled a coin flip. |
+| FR-17 | Models are scored by walk-forward validation by race date and by leave-one-circuit-out, never by random split; Sepang and Madrid are held out entirely as cold starts. |
+
+**Honesty rules.** A model that does not beat a simple baseline, or a 2026 result worse than 2022–25, is reported as a finding. No number is claimed that was not measured on the running system.
+

@@ -731,42 +731,77 @@ def get_track_outline(race_id: str) -> dict[str, Any]:
     outline = _read_json(TRACK_OUTLINE_DIR / f"{race_id}.json")
     if outline is not None:
         return outline
-    # A few 2018 races have no telemetry in the cache. The circuit's shape is
-    # the same in nearby seasons, so borrow the nearest one and say so.
+    # Races without their own outline (a few 2018 races, and 2025+ which are ingested from OpenF1) borrow the nearest
+    # season's outline of the same circuit, and say so.
     races = {r["race_id"]: r for r in get_races()}
-    me = races.get(race_id)
-    if me:
-        same = sorted(
-            (abs(int(r["season"]) - int(me["season"])), rid)
-            for rid, r in races.items()
-            if r.get("circuit") == me.get("circuit") and rid != race_id and (TRACK_OUTLINE_DIR / f"{rid}.json").exists()
-        )
-        if same:
-            outline = _read_json(TRACK_OUTLINE_DIR / f"{same[0][1]}.json")
-            return {**outline, "race_id": race_id, "borrowed_from": same[0][1]}
+    borrowed = _borrowed_outline(race_id, races)
+    if borrowed is not None:
+        return borrowed
     raise HTTPException(status_code=404, detail=f"no outline for {race_id}; run scripts/build_track_outlines.py {race_id}")
+
+
+def _borrowed_outline(race_id: str, races: dict[str, dict[str, Any]]) -> Optional[dict[str, Any]]:
+    """The nearest-season outline of the same circuit, or None. `races` is passed in so a caller looping over
+    every race does not rebuild the race list for each one."""
+    me = races.get(race_id)
+    if not me:
+        return None
+    same = sorted(
+        (abs(int(r["season"]) - int(me["season"])), rid)
+        for rid, r in races.items()
+        if r.get("circuit") == me.get("circuit") and rid != race_id and (TRACK_OUTLINE_DIR / f"{rid}.json").exists()
+    )
+    if not same:
+        return None
+    outline = _read_json(TRACK_OUTLINE_DIR / f"{same[0][1]}.json")
+    return {**outline, "race_id": race_id, "borrowed_from": same[0][1]}
+
+
+_LIBRARY_CACHE: dict[str, Any] = {}
 
 
 @app.get("/api/library")
 def get_library() -> list[dict[str, Any]]:
+    """Cached per ingestion manifest: the library is static while the server runs."""
+    manifest = ROOT_DIR / "data" / "processed" / "manifest.json"
+    key = f"{manifest.stat().st_mtime_ns if manifest.exists() else 0}"
+    if _LIBRARY_CACHE.get("key") != key:
+        _LIBRARY_CACHE.update(key=key, value=_build_library())
+    return _LIBRARY_CACHE["value"]
+
+
+@app.on_event("startup")
+def _warm_library_cache() -> None:
+    """Build the library once in the background so the first visitor to the landing page does not wait for it."""
+    import threading
+
+    def warm() -> None:
+        try:
+            get_library()
+        except Exception:  # noqa: BLE001 - a warm-up failure must never stop the server
+            log.warning("library warm-up failed", exc_info=True)
+
+    threading.Thread(target=warm, daemon=True).start()
+
+
+def _build_library() -> list[dict[str, Any]]:
     """The race library for the landing page: /api/races joined with the
     derived whole-race tags (configs/race_tags.json) and pit-stop counts.
     Whole-race facts are for choosing a race, never shown inside a replay."""
     stops = dict(connect().sql("SELECT race_id, count(*) FROM pit_stops GROUP BY race_id").fetchall())
     cfg = {r["race_id"]: r for r in load_race_list()}
+    all_races = get_races()
+    races_by_id = {r["race_id"]: r for r in all_races}
     why = {rid: r.get("why") for rid, r in cfg.items()}
     telemetry_rows = dict(connect().sql("SELECT race_id, count(*) FROM telemetry GROUP BY race_id").fetchall())
     cars = dict(connect().sql("SELECT race_id, count(DISTINCT driver) FROM laps GROUP BY race_id").fetchall())
     out = []
-    for r in get_races():
+    for r in all_races:
         rid = r["race_id"]
         tags = RACE_TAGS.get(rid, {})
         outline = _read_json(TRACK_OUTLINE_DIR / f"{rid}.json")
-        if outline is None:
-            try:  # a 2018 race without telemetry: the nearest season's outline
-                outline = get_track_outline(rid)
-            except HTTPException:
-                outline = None
+        if outline is None:  # no outline of its own: the nearest season's, if the circuit has one
+            outline = _borrowed_outline(rid, races_by_id)
         out.append({
             "race_id": rid, "season": r.get("season"), "round": r.get("round"),
             "event_name": r.get("event_name"), "circuit": r.get("circuit"),

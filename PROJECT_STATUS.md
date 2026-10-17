@@ -417,24 +417,35 @@ era-backtest, calibration, openf1-fidelity, crosscheck-tracinginsights).
   circuit matters more than compound - holds for 2022-25 (14% vs 3% of variance), undetermined for 2026 (one race per circuit).
 - **Models (walk-forward by race, Sepang and Madrid held out).** Pooled wins in both eras; per-era models, an era flag and
   pretrain-then-fine-tune are all worse or indistinguishable at current data volumes. Tyre, 2026, same 9 races: pooled XGBoost 0.280 s
+| 2026-10-17 | Abubaker | docs: era upgrade final report (docs/era-upgrade-report.md), CLAUDE.md/PRD/Design updated; field-wide slow-lap neutralisation catch-all; everything downstream rerun (tyre, lap-time, GNN, served models, calibration, backtest); library endpoint cached (20 s -> 0.2 s); verify.mjs per-race; tests 222 |
 | 2026-10-17 | Abubaker | feat(era-upgrade): walk-forward tyre and lap-time experiments, GNN verdict (toggle stays off), calibration, per-era backtest, served models retrained, track-status fixes (Italy/Monaco/Netherlands 2026), era-aware GNN edges; see Session 2026-10-16/17 |
   curve MAE (CI 0.207-0.368) vs 0.598 s for "no wear"; the simple mean curve beats the learned models in 2025 (0.34 vs 0.38 s, intervals
-  overlap). Lap time beats persistence in both eras (2026: 0.66 vs 0.82 s). Cold starts: no tyre model beats "no wear" on Sepang and
-  Madrid (2 races, wide intervals); lap time does beat persistence. Energy proxies (speed-trap deficits): 0.658 vs 0.665 s, not kept.
-  **GNN: worse than the XGBoost baseline in 2025 (+0.217 s) and 2026 (+0.015 s), UI toggle stays disabled, no checkpoint saved.**
+  overlap). Lap time beats persistence in both eras (2025: 0.68 vs 1.04 s; 2026: 0.66 vs 0.82 s on the same 12 races). Cold starts: no tyre model beats "no wear" on Sepang and
+  Madrid (2 races, wide intervals); lap time does beat persistence. Energy proxies (speed-trap deficits): 0.661 vs 0.670 s with overlapping intervals, not kept.
+  **GNN: worse than the XGBoost baseline in 2025 (+0.061 s, CI +0.007 to +0.156), 2026 (+0.017 s, a tie) and at the cold starts (+0.219 s); UI toggle stays disabled, no checkpoint saved.**
 - **Served models retrained** on all ingested races (tyre: 145 races, 34 circuits; Bayesian tyre; lap time: 157 races); previous models
   archived in `data/models/*/archive_2026-10-17`. This changes the predictions the simulator, optimizer and backtest consume.
-- **Calls state their uncertainty.** Paired common-random-number interval vs staying out / runner-up, `coin_flip` label (31% of search
-  calls in 2022-25, 25% in 2026), `OVERTAKE_SIMS` (default 500; 1000 takes 32-61 s per call here), plain-language signal notes for
+- **Calls state their uncertainty.** Paired common-random-number interval vs staying out / runner-up, `coin_flip` label (28% of search
+  calls in 2022-25, 42% in 2026), `OVERTAKE_SIMS` (default 500; 1000 takes 32-61 s per call here), plain-language signal notes for
   near-equal compounds and unseen circuits. The simulator now carries cumulative race time per car.
-- **Calibration (unflattering).** Win and podium probabilities beat the base rate (podium Brier 0.200 vs 0.245 in 2022-25; 0.222 vs 0.236
-  in 2026) but leaders are systematically under-predicted (mean predicted podium 43% vs observed 57% / 62%).
-- **Backtest** (search, game theory, "RL"; every third race of 2024-26): engines pick within 0.03-0.08 positions of the best plan in the
+- **Calibration (unflattering).** Win and podium probabilities beat the base rate (podium Brier 0.202 vs 0.245 in 2022-25; 0.224 vs 0.236
+  in 2026, where the interval includes the reference) but leaders are systematically under-predicted (mean predicted podium 42% vs observed 57% / 62%).
+- **Backtest** (search, game theory, "RL"; every third race of 2024-26): engines pick within 0.03-0.16 positions of the best plan in the
   simulator; the RL engine has no trained policy and is a greedy Monte Carlo fallback. The gap to the real team's plans is a statement
   about the simulator, not the track (see `docs/era-backtest.md`).
 - **UI.** Library filters for era and session type, badges (sprint, new circuit, no telemetry, era), 22-car tower, call confidence
   from the paired interval, signal notes; Driver view explains missing telemetry for 2025+ (car telemetry is not ingested for them;
   `--skip-telemetry` pass is pending).
+- **UI and performance, measured.** Tests 222 passed (baseline 201). `verify.mjs` on Bahrain 2023, Singapore 2026 and Malaysia 2026: axe 0
+  violations in every view and both themes, spoiler boundary 0 asked-for-future-lap requests of 47 / 46 / 47, keyboard and URL checks pass.
+  Lighthouse, Race view: desktop 95 / 79 / 95 (baseline 93), accessibility 100, best practices 100; **mobile unchanged at a median of 52**
+  (before 62 / 42 / 52, after 55 / 52 / 53 / 51 / 49): the page is blocked by main-thread JavaScript (TBT 1.2-3.2 s; script evaluation 2.5 s and
+  style/layout 2.0 s at 4x throttle), not by first paint, so the static app shell (index.html, landing headline, race frame) and idle-time
+  backfill did not move it. Landing mobile: 63-73 with the shell vs 58-72 without (LCP 4.2 vs 4.4 s), within noise. A change that deferred
+  the desktop tower and events panels on phones made it worse (median 46) and was reverted. Open: split the 636 KB main chunk and cut
+  the style/layout cost.
+- **A performance regression found and fixed.** `/api/library` took over 20 s once the 47 new races (none with their own outline) each
+  rescanned the race list for a borrowed outline; it is now computed once, cached and warmed at start-up (first call 0.2 s).
 - **Operations lessons.** The dev machine has 5.9 GB of RAM: three heavy jobs at once got all of them killed. Experiment runners now
   cache each stage to disk. An older `uvicorn` on port 8000 serves stale code; verify against your own server (`VERIFY_BASE`).
 

@@ -16,6 +16,16 @@ git config core.hooksPath .githooks          # once per clone
 python -m src.ingestion.run_ingestion                 # all races in configs/races.toml (resumable, skips existing)
 python -m src.ingestion.run_ingestion 2023_bahrain    # specific race(s)
 python -m src.ingestion.run_ingestion --force         # rebuild existing
+python scripts/build_race_list_2025_2026.py           # 2025+ race list (Jolpica calendar + OpenF1 session keys)
+python -m src.ingestion.run_ingestion --skip-telemetry 2025_bahrain   # 2025+ comes from OpenF1; telemetry is a separate slow pass
+python scripts/validate_2025_2026.py                  # docs/data-quality-2025-2026.md
+python scripts/measure_eras.py                        # configs/eras/measured/*.yaml + docs/era-findings.md
+python scripts/run_era_experiments.py                 # tyre: walk-forward by race, 4 era strategies, cold starts (resumable)
+python scripts/run_era_laptime.py                     # lap time, same protocol + experimental energy proxies
+python scripts/run_era_gnn.py                         # GNN vs baseline on identical held-out laps (~1.5 h)
+python scripts/retrain_served_models.py               # archives, then retrains the served models on every ingested race
+python scripts/run_calibration.py --seasons 2024 2025 2026 --workers 1   # reliability + Brier, docs/calibration.md
+python scripts/run_full_backtest.py --seasons 2024 2025 2026 --stride 3 --workers 1   # then scripts/report_era_backtest.py
 python -m src.models.tyre                    # retrain the served RoutedTyreModel (all races)
 python scripts/run_tyre_eval.py              # score the frozen tyre test set (do this once, not for tuning)
 python -m src.models.lap_time                # retrain lap-time model
@@ -49,8 +59,18 @@ Pipeline: `src/ingestion` → Parquet (`data/processed/<table>/<race_id>.parquet
 - **Tyre model evaluation.** `configs/tyre_split.toml` is a frozen split (14 test races incl. 3 wet; Monaco/Monza/Baku held out in every era). Never tune on it or regenerate it; use the inner CV helpers in `src/evaluation/tyre_eval.py`. The served model is `RoutedTyreModel` (circuit-aware for seen circuits, circuit-agnostic for unseen; `track_temp` deliberately ignored). Wet-race numbers are unreliable (dry-compound laps only).
 - **Model config** lives in `configs/models.toml`; changing it changes predictions the decision lane consumes, so retrain and note it in `PROJECT_STATUS.md`.
 - **Dashboard** (`frontend/`): design plan and critique in `docs/ui-design-plan.md`, decisions log in `docs/ui-design-log.md`. Global state (race, lap, driver, engine, pace model, view) lives in a Zustand store mirrored to the URL (`/:raceId/:view?lap=&driver=&engine=&model=`). The call and Strategy view stream engine progress (`/api/strategy/.../stream`, server-sent events; streams stop when the client leaves). The simulator's `expected_time`/`final_times` are gaps to the leader, not race times: never present them as "seconds quicker to the flag". Spoiler boundary: the UI never requests a lap after the current one (`useFrame`/`useBackfillFrames` in `src/lib/queries.ts`; checked by `scripts/verify.mjs`). Reserved colours (tyres, timing purple/green, flags) are never reused for anything else.
-- The GNN lap-time model has code but no trained checkpoint (`?model=gnn` answers 503; train with `python -m src.models.lap_time_gnn`), and GRU/GNN held-out scoring (`scripts/run_lap_time_eval.py`) has not been run.
+- The GNN lap-time model has no served checkpoint (`?model=gnn` answers 503). Its era-aware version was scored against the baseline on identical held-out laps (`scripts/run_era_gnn.py`, docs/era-gnn-results.md) and lost in both eras, so none is saved. GRU/GNN scoring on the frozen split (`scripts/run_lap_time_eval.py`) has not been run.
+
+## Era upgrade (2025 and 2026)
+
+- **FastF1 cannot download new sessions** (F1's archive answers 401); 2025+ comes from OpenF1 via `src/ingestion/openf1_session.py`, a FastF1-shaped adapter that records every correction it makes. `configs/races.toml` stays the frozen 112 races; `configs/races_2025_2026.toml` is generated. `load_race_list()` merges both and adds `format`, `source`, `new_circuit`, `exclude_from_models`.
+- **No scattered season checks.** Regulations differ in `configs/eras/*.yaml`, read through `src/eras.py` (`get_era`); every numeric entry carries provenance (measured with n and interval, or a flagged prior; `Era.unverified()`). A test fails on a stray `season >= 2022`. Measured values live in `configs/eras/measured/` (generated, do not edit). The simulator reads pit loss from the era; the safety-car pit loss stays on its prior because the measurement is weakly identified.
+- **Evaluation of anything era-related is walk-forward by race, never random**; Sepang and Madrid (`COLD_RACES`) are in no training set. Do not use `configs/tyre_split.toml` for this. Runners cache each stage under `data/cache/` so a crash or an out-of-memory kill costs one stage. The dev machine has 5.9 GB of RAM: run one heavy job at a time.
+- **Pooled is the served strategy.** Per-era models, an era flag and fine-tuning were worse or indistinguishable (docs/era-model-results.md, era-laptime-results.md). The GNN is worse than the baseline in both eras: `?model=gnn` stays disabled and no checkpoint exists.
+- Races with a measured source hole (`exclude_from_models`, e.g. 2025 Miami) are in the library but never in training, evaluation or backtests; races whose wear targets are not identified (per-race std > 5 s) are dropped inside `build_training_frame`.
+- Calls carry a paired interval (`coin_flip`, `vs_stay_out`, `signal_notes`); `OVERTAKE_SIMS` sets the simulation count (default 500).
+- An older `uvicorn` on port 8000 may serve stale code: verify against your own server (`VERIFY_BASE=http://127.0.0.1:8001 VERIFY_RACE=2026_singapore node scripts/verify.mjs`).
 
 ## Working agreements (from memory)
 
-Follow PRD.md §8 phases in order; present a short plan before each phase and a check-in (built / measured / failed) after it. Report unflattering results plainly. Extra deps approved beyond Design.md §2: torch, shap, gymnasium (Bayesian tyre model in NumPy/SciPy, no PyMC).
+Follow PRD.md §8 phases in order; present a short plan before each phase and a check-in (built / measured / failed) after it. Report unflattering results plainly. Extra deps approved beyond Design.md §2: torch, shap, gymnasium (Bayesian tyre model in NumPy/SciPy, no PyMC), PyYAML (the era profiles are YAML by request).

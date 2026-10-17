@@ -315,6 +315,15 @@ class OpenF1Session:
             codes.append("".join(sorted(active, key=lambda c: {"5": 0, "4": 1, "6": 2, "2": 3}[c])) or "1")
         L["TrackStatus"] = codes
 
+        # Neutralisation the race-control messages did not announce (a start behind the safety car in the rain, a restart):
+        # when the whole field is far slower than the race's usual lap, the lap is not a racing lap whatever the messages say.
+        field_med = L.groupby("lap_number")["lap_duration"].transform("median")
+        field_n = L.groupby("lap_number")["lap_duration"].transform("count")
+        slow = (field_med > 1.35 * L["lap_duration"].median()) & (field_n >= 8)
+        unannounced = slow & ~L["TrackStatus"].str.contains("[456]")
+        self.corrections["laps_marked_neutralised_from_field_pace"] = int(unannounced.sum())
+        L.loc[unannounced, "TrackStatus"] = "4" + L.loc[unannounced, "TrackStatus"].replace("1", "")
+
         accurate = (
             L["lap_duration"].notna() & (L["lap_number"] > 1)
             & L["PitInTime"].isna() & L["PitOutTime"].isna() & (L["TrackStatus"] == "1")

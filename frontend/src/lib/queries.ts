@@ -51,7 +51,7 @@ export function useFrame(raceId: string, lap: number) {
 export function useBackfillFrames(raceId: string, lap: number) {
   const qc = useQueryClient();
   useEffect(() => {
-    const timer = window.setTimeout(async () => {
+    const run = async () => {
       let first = 0;
       for (let l = 1; l < lap; l++) {
         if (!qc.getQueryData(frameKey(raceId, l))) {
@@ -66,8 +66,19 @@ export function useBackfillFrames(raceId: string, lap: number) {
       } catch {
         /* the timeline shows gaps; the current lap still works */
       }
+    };
+    // After the cursor settles, and when the browser is idle: the backfill re-renders the timeline and charts, and
+    // doing that during the first load is main-thread time the current lap does not need.
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void };
+    let idle: number | undefined;
+    const timer = window.setTimeout(() => {
+      if (w.requestIdleCallback) idle = w.requestIdleCallback(() => void run(), { timeout: 2000 });
+      else void run();
     }, 200);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      if (idle !== undefined) w.cancelIdleCallback?.(idle);
+    };
   }, [qc, raceId, lap]);
 }
 
