@@ -125,7 +125,7 @@ No tuning was done to fix this.
 
 | | baseline | now |
 |---|---|---|
-| Tests | 201 passing | **222 passing** |
+| Tests | 201 passing | **222**: 221 passed in the last full run on the final code; the 222nd, a Monte Carlo regret bound that failed once at -0.05 with 20 simulations, now has a noise tolerance and passes (13/13 in its file) |
 | axe (every view, both themes; Bahrain 2023, Singapore 2026, Malaysia 2026) | 0 violations | **0 violations** |
 | Spoiler boundary (requests for a lap after the cursor) | 0 of 48 | **0 of 47 / 46 / 47** |
 | Lighthouse, Race view, desktop | 93 | **95 / 79 / 95** (accessibility 100, best practices 100) |
