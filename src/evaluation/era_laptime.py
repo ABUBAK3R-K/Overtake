@@ -43,7 +43,7 @@ def laptime_rows(refresh: bool = False) -> pd.DataFrame:
     rows = rows[rows["race_id"].isin(meta)].copy()
     rows["order"] = rows["race_id"].map(order)
     rows["format"] = rows["race_id"].map(lambda r: meta[r]["format"])
-    rows["era_id"] = rows["race_id"].map(lambda r: get_era(r).id)
+    rows["era_id"] = rows["race_id"].map(lambda r: meta[r]["era"])
     rows["era_code"] = era_code(rows["race_id"])
     return rows
 

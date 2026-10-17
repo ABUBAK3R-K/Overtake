@@ -150,6 +150,7 @@ def write_report(rows: list[dict], engines: tuple[str, ...], args) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--max-races", type=int, default=None)
+    parser.add_argument("--stride", type=int, default=1, help="within each season take every Nth race (round order)")
     parser.add_argument("--seasons", type=int, nargs="+", default=None, help="only these seasons (default: all)")
     parser.add_argument("--decision-points-per-race", type=int, default=2)
     parser.add_argument("--engine-sims", type=int, default=60, help="sims each engine uses to choose")
@@ -173,6 +174,11 @@ def main() -> int:
         race_ids = [r["race_id"] for r in load_race_list()
                     if r["format"] == "race" and not r["exclude_from_models"]
                     and (args.seasons is None or r["season"] in args.seasons)]
+        if args.stride > 1:
+            by_season: dict[str, list[str]] = {}
+            for rid in race_ids:
+                by_season.setdefault(rid[:4], []).append(rid)
+            race_ids = [rid for ids in by_season.values() for rid in ids[:: args.stride]]
         if args.max_races:
             race_ids = race_ids[: args.max_races]
         todo = [rid for rid in race_ids if rid not in done]

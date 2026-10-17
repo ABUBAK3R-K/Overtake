@@ -25,6 +25,7 @@ import numpy as np
 import pandas as pd
 
 from src.preprocessing.cleaning import clean_gap_to_leader, is_clean_lap
+from src.eras import get_era
 from src.preprocessing.leakage import as_of_lap
 
 COMPOUNDS = ["SOFT", "MEDIUM", "HARD", "INTERMEDIATE", "WET"]
@@ -117,9 +118,11 @@ def build_race_graph(
 
     for _, row in cur_lap_df.iterrows():
         driver = str(row["driver"])
-        pos = int(row.get("position", len(nodes) + 1))
-        comp = str(row.get("compound", "MEDIUM")).upper()
-        age = int(row.get("tyre_age_at_lap", 1))
+        raw_pos = row.get("position")
+        pos = int(raw_pos) if pd.notna(raw_pos) else len(nodes) + 1  # a lap with no recorded position: running order
+        raw_comp, raw_age = row.get("compound"), row.get("tyre_age_at_lap")
+        comp = str(raw_comp).upper() if pd.notna(raw_comp) else "MEDIUM"    # unknown set (unrecorded tyre change)
+        age = int(raw_age) if pd.notna(raw_age) else 1
         gap = float(row.get("gap_clean", row.get("gap_to_leader", 0.0)))
         if np.isnan(gap):
             gap = 0.0
@@ -143,7 +146,8 @@ def build_race_graph(
         }
 
     # 4. Assemble interaction edges
-    edges = _build_interaction_edges(nodes)
+    race_id = str(visible["race_id"].iloc[0]) if "race_id" in visible.columns else None
+    edges = _build_interaction_edges(nodes, race_id)
     return RaceGraph(lap=current_lap, nodes=nodes, edges=edges)
 
 
@@ -182,11 +186,11 @@ def build_race_graph_from_state(state: Any, history: dict | None = None) -> Race
             "safety_car": bool(getattr(state, "safety_car", False)),
         }
 
-    edges = _build_interaction_edges(nodes)
+    edges = _build_interaction_edges(nodes, getattr(state, "race_id", None))
     return RaceGraph(lap=state.lap, nodes=nodes, edges=edges)
 
 
-def _build_interaction_edges(nodes: dict[str, dict[str, Any]]) -> list[tuple[str, str, dict[str, Any]]]:
+def _build_interaction_edges(nodes: dict[str, dict[str, Any]], race_id: str | None = None) -> list[tuple[str, str, dict[str, Any]]]:
     """Form relational edges between cars within MAX_INTERACTION_GAP on track.
 
     For drivers A and B sorted by track position (A ahead of B):
@@ -196,6 +200,12 @@ def _build_interaction_edges(nodes: dict[str, dict[str, Any]]) -> list[tuple[str
       - (B, A): reverse pressure edge (follower B pressures leader A)
     """
     edges: list[tuple[str, str, dict[str, Any]]] = []
+    # The overtaking aid comes from the era profile: DRS (within the detection window) in 2022-25, the 2026
+    # within-one-second overtake proximity after that. `drs_range` keeps its old meaning for older callers; the
+    # model reads `aid_range` plus `era_channel`, so it can tell the two mechanisms apart.
+    aid = get_era(race_id).aid if race_id else get_era(2024).aid
+    aid_threshold = float(aid.get("gap_threshold_s", DRS_GAP_THRESHOLD))
+    era_channel = float(aid.get("era_channel", 0))
     drivers_by_pos = sorted(nodes.keys(), key=lambda d: nodes[d].get("position", 999))
 
     for i in range(len(drivers_by_pos)):
@@ -218,6 +228,7 @@ def _build_interaction_edges(nodes: dict[str, dict[str, Any]]) -> list[tuple[str
                 continue
 
             in_drs = delta_gap <= DRS_GAP_THRESHOLD
+            in_aid = delta_gap <= aid_threshold
             wake = compute_wake_effect(delta_gap)
 
             # 1. Leader -> Follower edge (Wake / Dirty Air / DRS opportunity)
@@ -227,6 +238,8 @@ def _build_interaction_edges(nodes: dict[str, dict[str, Any]]) -> list[tuple[str
                 {
                     "gap": float(delta_gap),
                     "drs_range": bool(in_drs),
+                    "aid_range": bool(in_aid),
+                    "era_channel": era_channel,
                     "wake_effect": float(wake),
                     "relative_pos": int(pos_trail - pos_lead),
                     "direction": "ahead_to_follower",
@@ -240,6 +253,8 @@ def _build_interaction_edges(nodes: dict[str, dict[str, Any]]) -> list[tuple[str
                 {
                     "gap": float(delta_gap),
                     "drs_range": bool(in_drs),
+                    "aid_range": bool(in_aid),
+                    "era_channel": era_channel,
                     "wake_effect": 0.0,
                     "relative_pos": int(pos_lead - pos_trail),
                     "direction": "follower_to_ahead",
@@ -273,7 +288,8 @@ def node_to_features(node: dict[str, Any]) -> list[float]:
 def edge_to_features(edge_attr: dict[str, Any]) -> list[float]:
     """Convert edge attributes to a continuous feature vector."""
     gap = float(edge_attr.get("gap", 0.0))
-    drs = 1.0 if edge_attr.get("drs_range", False) else 0.0
+    # `aid_range` (era-aware) when present, else the old `drs_range`
+    drs = 1.0 if edge_attr.get("aid_range", edge_attr.get("drs_range", False)) else 0.0
     wake = float(edge_attr.get("wake_effect", 0.0))
     rel_pos = float(edge_attr.get("relative_pos", 0)) / 20.0
     is_forward = 1.0 if edge_attr.get("direction") == "ahead_to_follower" else 0.0
@@ -284,6 +300,7 @@ def edge_to_features(edge_attr: dict[str, Any]) -> list[float]:
         wake,
         rel_pos,
         is_forward,
+        float(edge_attr.get("era_channel", 0.0)),
     ]
 
 

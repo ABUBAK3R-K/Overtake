@@ -16,38 +16,38 @@ pit_loss:
       australia:
         provenance:
           ci95:
-          - 22.68
-          - 32.85
+          - 22.88
+          - 33.17
           kind: measured
           n: 9
           note: shrunk toward the era pooled mean with k=4
         raw: 27.54
-        value: 26.52
+        value: 26.53
       austria:
         provenance:
           ci95:
-          - 21.07
-          - 22.2
+          - 21.01
+          - 22.17
           kind: measured
           n: 33
           note: shrunk toward the era pooled mean with k=4
         raw: 21.62
-        value: 21.9
+        value: 21.91
       belgium:
         provenance:
           ci95:
-          - 20.88
-          - 26.25
+          - 20.77
+          - 26.48
           kind: measured
           n: 8
           note: shrunk toward the era pooled mean with k=4
         raw: 23.37
-        value: 23.65
+        value: 23.67
       britain:
         provenance:
           ci95:
           - 22.42
-          - 30.45
+          - 30.33
           kind: measured
           n: 23
           note: shrunk toward the era pooled mean with k=4
@@ -56,28 +56,28 @@ pit_loss:
       canada:
         provenance:
           ci95:
-          - 24.56
-          - 28.66
+          - 24.63
+          - 28.56
           kind: measured
           n: 16
           note: shrunk toward the era pooled mean with k=4
         raw: 26.56
-        value: 26.1
+        value: 26.11
       china:
         provenance:
           ci95:
-          - 28.51
-          - 42.27
+          - 28.36
+          - 42.91
           kind: measured
           n: 6
           note: shrunk toward the era pooled mean with k=4
         raw: 35.0
-        value: 30.69
+        value: 30.71
       hungary:
         provenance:
           ci95:
-          - 21.81
-          - 23.49
+          - 21.8
+          - 23.46
           kind: measured
           n: 36
           note: shrunk toward the era pooled mean with k=4
@@ -86,28 +86,28 @@ pit_loss:
       japan:
         provenance:
           ci95:
-          - 24.97
-          - 37.48
+          - 25.19
+          - 38.1
           kind: measured
           n: 14
           note: shrunk toward the era pooled mean with k=4
         raw: 30.95
-        value: 29.45
+        value: 29.47
       madrid:
         provenance:
           ci95:
-          - 26.96
-          - 31.77
+          - 26.9
+          - 31.54
           kind: measured
           n: 14
           note: shrunk toward the era pooled mean with k=4
         raw: 28.87
-        value: 27.84
+        value: 27.85
       malaysia:
         provenance:
           ci95:
-          - 25.83
-          - 30.25
+          - 25.78
+          - 30.12
           kind: measured
           n: 29
           note: shrunk toward the era pooled mean with k=4
@@ -116,28 +116,28 @@ pit_loss:
       miami:
         provenance:
           ci95:
-          - 18.65
+          - 18.66
           - 20.0
           kind: measured
           n: 19
           note: shrunk toward the era pooled mean with k=4
         raw: 19.32
-        value: 20.17
+        value: 20.18
       monaco:
         provenance:
           ci95:
-          - 20.29
-          - 22.48
+          - 20.16
+          - 22.49
           kind: measured
           n: 18
           note: shrunk toward the era pooled mean with k=4
-        raw: 21.42
+        raw: 21.41
         value: 21.93
       netherlands:
         provenance:
           ci95:
-          - 18.75
-          - 21.82
+          - 18.77
+          - 21.83
           kind: measured
           n: 37
           note: shrunk toward the era pooled mean with k=4
@@ -146,8 +146,8 @@ pit_loss:
       singapore:
         provenance:
           ci95:
-          - 23.42
-          - 25.3
+          - 23.4
+          - 25.28
           kind: measured
           n: 20
           note: shrunk toward the era pooled mean with k=4
@@ -157,31 +157,31 @@ pit_loss:
         provenance:
           ci95:
           - 23.72
-          - 25.59
+          - 25.65
           kind: measured
           n: 40
           note: shrunk toward the era pooled mean with k=4
         raw: 24.53
-        value: 24.5
+        value: 24.51
     pooled:
       provenance:
         ci95:
-        - 23.55
-        - 24.92
+        - 23.63
+        - 24.96
         kind: measured
-        n: 324
-      value: 24.22
+        n: 326
+      value: 24.27
   safety_car:
     measured_unadopted:
       provenance:
         ci95:
-        - 21.31
-        - 31.82
+        - 21.18
+        - 31.64
         kind: measured
         n: 16
         note: n = races; mean of per-race median SC/VSC stop loss; NOT used by the
           simulator (weakly identified)
-      value: 26.39
+      value: 26.21
 points:
   race:
     provenance:

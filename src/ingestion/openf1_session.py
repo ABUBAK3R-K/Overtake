@@ -121,15 +121,21 @@ class OpenF1Session:
                 vsc_start = t
             elif ("VIRTUAL SAFETY CAR ENDING" in msg or "VSC ENDING" in msg) and vsc_start is not None:
                 out.append(("6", vsc_start, t)); vsc_start = None
-            elif "SAFETY CAR DEPLOYED" in msg and "VIRTUAL" not in msg:
-                sc_start = t
+            elif ("SAFETY CAR DEPLOYED" in msg or "SAFETY CAR LIGHTS ON" in msg) and "VIRTUAL" not in msg:
+                sc_start = t if sc_start is None else sc_start
             elif "SAFETY CAR IN THIS LAP" in msg and sc_start is not None:
                 out.append(("4", sc_start, t + pd.Timedelta(minutes=2))); sc_start = None
-            elif flag == "RED" and scope in ("Track", "") and red_start is None:
+            elif ("STANDING START" in msg or "RACE START" in msg) and sc_start is not None and red_start is None:
+                out.append(("4", sc_start, t)); sc_start = None  # lights on before the start, or a restart behind the car
+            elif ((flag == "RED" and scope in ("Track", "")) or ("RED FLAG" in msg and "CHEQUERED" not in msg)) and red_start is None:
+                # Some red flags arrive as "RED FLAG - RACE SUSPENDED" with no flag field.
                 red_start = t
-            elif red_start is not None and ("PIT EXIT OPEN" in msg or "RACE WILL RESUME" in msg
-                                            or "GREEN LIGHT" in msg or "RACE WILL RESTART" in msg):
+            elif red_start is not None and ("PIT EXIT OPEN" in msg or "RACE WILL RESUME" in msg or "GREEN LIGHT" in msg
+                                            or "RACE WILL RESTART" in msg or "STANDING START" in msg
+                                            or "SESSION STARTED" in msg or "SAFETY CAR LIGHTS ON" in msg):
                 out.append(("5", red_start, t)); red_start = None
+                if "SAFETY CAR LIGHTS ON" in msg:
+                    sc_start = t
             elif flag in ("YELLOW", "DOUBLE YELLOW"):
                 key = f"{scope}:{sector}"
                 yellow.setdefault(key, t)
@@ -313,6 +319,11 @@ class OpenF1Session:
             L["lap_duration"].notna() & (L["lap_number"] > 1)
             & L["PitInTime"].isna() & L["PitOutTime"].isna() & (L["TrackStatus"] == "1")
         )
+        # A stopped car's "lap" (the source has 1000+ s laps with no flag) is not a racing lap: FastF1's flag would
+        # exclude it, and left in it poisons the wear targets (a 124 s target in 2026 before this rule).
+        too_slow = L["lap_duration"] > 1.5 * L["lap_duration"].median()
+        self.corrections["laps_marked_inaccurate_stopped_car"] = int((accurate & too_slow).sum())
+        accurate = accurate & ~too_slow
         if self.total_laps is not None:
             past = L["lap_number"] > self.total_laps
             self.corrections["laps_past_race_distance_dropped"] = int(past.sum())

@@ -92,7 +92,7 @@ def summarise(preds: pd.DataFrame, n_boot: int = 2000, seed: int = 0) -> dict:
     sums = _race_sums(preds)
     point = _reduce(sums)
     out = {"n_races": int(len(sums)), "n_laps": int(sums["n_laps"].sum()), **point}
-    if len(sums) < 2:
+    if len(sums) < 2 or n_boot <= 0:  # nothing to resample (or intervals not requested)
         return out
     rng = np.random.default_rng(seed)
     vals = sums.to_numpy()

@@ -83,6 +83,16 @@ def main() -> None:
     all_rows: list[dict] = []
     for preds in (*results.values(), cold):
         all_rows += E.score(preds, n_boot=300 if args.quick else 1000)
+    # Strategies cover different test races (a per-era model needs earlier races of its own era), so a second table scores
+    # every strategy on exactly the races ALL of them cover. Only that table compares strategies fairly.
+    common_rows: list[dict] = []
+    common_info: dict[str, list[str]] = {}
+    for era, preds in results.items():
+        shared = set.intersection(*[set(g["race_id"]) for _, g in preds.groupby(["model", "strategy"])])
+        common_info[era] = sorted(shared)
+        sub = preds[preds["race_id"].isin(shared)].assign(split="walk_forward_common")
+        common_rows += E.score(sub, n_boot=300 if args.quick else 1000)
+    all_rows += common_rows
     E.log_experiments(all_rows, task="tyre_wear", note="walk-forward by race, cold starts held out")
 
     lines = ["# Era-aware tyre experiments", "",
@@ -96,6 +106,10 @@ def main() -> None:
             t = table(all_rows, "walk_forward", era, f"compound:{comp}")
             if len(t):
                 lines += [f"### {label}: {comp.title()} only", "", md(t), ""]
+    for era, label in (("ground_effect", "2025 (ground-effect era)"), ("reg_2026", "2026 regulations")):
+        lines += [f"## {label}: every strategy on the same {len(common_info[era])} races", "",
+                  "Test races covered by all models and strategies: " + ", ".join(common_info[era]) + ".", "",
+                  md(table(all_rows, "walk_forward_common", era)), ""]
     lines += ["## Cold starts (Sepang, Madrid: circuits never in any training set)", "", md(table(all_rows, "cold_start", "reg_2026")), ""]
     for race in E.COLD_RACES:
         circuit = frame.loc[frame.race_id == race, "circuit"]

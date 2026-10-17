@@ -387,6 +387,57 @@ is gone; `frontend/` is a Vite app built into `frontend/dist` (not committed; Do
 - Measured: axe clean on every page in both themes; Lighthouse Race view desktop 93/100/100
   (performance/accessibility/best practices), mobile emulation 54.
 
+### Session 2026-10-16/17: era upgrade (2025 and 2026 races, 2026 regulations)
+
+Branch `era-upgrade`, tag `v0-redesign` before it. Everything below is measured on the running system; details and
+tables are in `docs/` (data-quality-2025-2026, era-findings, era-model-results, era-laptime-results, era-gnn-results,
+era-backtest, calibration, openf1-fidelity, crosscheck-tracinginsights).
+
+- **Data source changed.** F1's live-timing archive answers 401 for every session, so FastF1 cannot download new races.
+  2025 and 2026 come from OpenF1 through a throttled, cached adapter (`src/ingestion/openf1_client.py`,
+  `openf1_session.py`) that feeds the unchanged table builders. 47 sessions ingested: 24 races of 2025, 17 races and 6 sprints
+  of 2026 (`configs/races_2025_2026.toml`; `configs/races.toml` stays the frozen 112). Rebuilding four 2024 races from OpenF1
+  matched the FastF1 tables: lap times median difference 0.000 s, positions 99.5-100%, compounds 99.7-100%; weakest in the
+  Brazil red-flag race (tyre age 85.5%, SC laps 89.9%).
+- **Source defects found and handled** (each counted in `session.corrections`): three stint-boundary conventions, stops with no
+  recorded tyre change (compound left unknown), 2026's short "VSC DEPLOYED" wording, red flags with no flag field and safety cars
+  announced as "lights on" (Italy had every lap after lap 3 marked safety car), a field-wide merged lap 1 in 2026 Australia
+  (checked against the official result and TracingInsights: 100% exact lap times after repair), stopped-car laps of 1000+ s
+  marked accurate, circuit name Miami vs Miami Gardens. **2025 Miami is excluded from models** (OpenF1 is missing laps 2-25 for
+  every driver, 44% of laps).
+- **Existing bugs fixed.** Race-control classifier: "CHEQUERED FLAG" matched "RED FLAG" (158 of 188 RED_FLAG events were chequered
+  flags) and VSC deployments were labelled safety cars; stored rows migrated in place (`scripts/migrate_race_control_types.py`).
+  Corner analysis mirror (Bahrain 2023 L20 T13 -0.64 -> -0.09 s, T15 +0.64 -> -0.07 s). `tyre_eval.summarise(n_boot=0)` crashed.
+- **Era profiles.** `src/eras.py`, `configs/eras/{2022_2025,2026}.yaml` plus generated `configs/eras/measured/`. Green-flag pit
+  loss 23.7 s (2022-25, n 2291) and 24.3 s (2026, n 326). SC/VSC pit loss is weakly identified from lap times (18 s and 26 s,
+  stop-level spread 10-45 s): recorded as `measured_unadopted`, the simulator keeps its flagged 12.5 s prior. Two-compound rule
+  verified for both eras (98.9% / 99.7% of checkable finishers). Points tables confirmed (419/419, 294/294). SC in 53% of races in
+  both eras; VSC 46% (2022-25) vs 71% (2026). Hypotheses: 2026 compounds nearly equal - **not supported** (within-race spread 0.094
+  vs 0.041 s per lap of age); hard no longer clearly most durable - inconclusive (hard least-degrading in 34% vs 36% of races);
+  circuit matters more than compound - holds for 2022-25 (14% vs 3% of variance), undetermined for 2026 (one race per circuit).
+- **Models (walk-forward by race, Sepang and Madrid held out).** Pooled wins in both eras; per-era models, an era flag and
+  pretrain-then-fine-tune are all worse or indistinguishable at current data volumes. Tyre, 2026, same 9 races: pooled XGBoost 0.280 s
+| 2026-10-17 | Abubaker | feat(era-upgrade): walk-forward tyre and lap-time experiments, GNN verdict (toggle stays off), calibration, per-era backtest, served models retrained, track-status fixes (Italy/Monaco/Netherlands 2026), era-aware GNN edges; see Session 2026-10-16/17 |
+  curve MAE (CI 0.207-0.368) vs 0.598 s for "no wear"; the simple mean curve beats the learned models in 2025 (0.34 vs 0.38 s, intervals
+  overlap). Lap time beats persistence in both eras (2026: 0.66 vs 0.82 s). Cold starts: no tyre model beats "no wear" on Sepang and
+  Madrid (2 races, wide intervals); lap time does beat persistence. Energy proxies (speed-trap deficits): 0.658 vs 0.665 s, not kept.
+  **GNN: worse than the XGBoost baseline in 2025 (+0.217 s) and 2026 (+0.015 s), UI toggle stays disabled, no checkpoint saved.**
+- **Served models retrained** on all ingested races (tyre: 145 races, 34 circuits; Bayesian tyre; lap time: 157 races); previous models
+  archived in `data/models/*/archive_2026-10-17`. This changes the predictions the simulator, optimizer and backtest consume.
+- **Calls state their uncertainty.** Paired common-random-number interval vs staying out / runner-up, `coin_flip` label (31% of search
+  calls in 2022-25, 25% in 2026), `OVERTAKE_SIMS` (default 500; 1000 takes 32-61 s per call here), plain-language signal notes for
+  near-equal compounds and unseen circuits. The simulator now carries cumulative race time per car.
+- **Calibration (unflattering).** Win and podium probabilities beat the base rate (podium Brier 0.200 vs 0.245 in 2022-25; 0.222 vs 0.236
+  in 2026) but leaders are systematically under-predicted (mean predicted podium 43% vs observed 57% / 62%).
+- **Backtest** (search, game theory, "RL"; every third race of 2024-26): engines pick within 0.03-0.08 positions of the best plan in the
+  simulator; the RL engine has no trained policy and is a greedy Monte Carlo fallback. The gap to the real team's plans is a statement
+  about the simulator, not the track (see `docs/era-backtest.md`).
+- **UI.** Library filters for era and session type, badges (sprint, new circuit, no telemetry, era), 22-car tower, call confidence
+  from the paired interval, signal notes; Driver view explains missing telemetry for 2025+ (car telemetry is not ingested for them;
+  `--skip-telemetry` pass is pending).
+- **Operations lessons.** The dev machine has 5.9 GB of RAM: three heavy jobs at once got all of them killed. Experiment runners now
+  cache each stage to disk. An older `uvicorn` on port 8000 serves stale code; verify against your own server (`VERIFY_BASE`).
+
 ## 7. Open Issues / Risks
 
 | Issue | Impact | Plan |
@@ -404,8 +455,8 @@ is gone; `frontend/` is a Vite app built into `frontend/dist` (not committed; Do
 | `predict_*` handoff by Day 5–6 is the sprint's tightest dependency | Blocks partner Day 6 | Flag early if slipping |
 | Simulator results depend on a lap-time model that is weak at Monaco/Japan/Canada and in the wet (held-out next-lap 1.1–1.4 s there) | Backtest regret is only as good as the simulator | Backtest reports simulator-vs-reality calibration alongside regret |
 | RL policy overfits (train regret 0.22, held-out 0.61, worse than always-stay-out 0.47) | Engine 3 is currently the weakest engine | Model selection on a validation split of training races; never on the frozen test races |
-| Docker image never built (no Docker on the dev machine) | Phase 10 unverified | Build on a machine with Docker; then pick a cloud host (PRD §13) |
-| Corner analysis mirrors at the end of a lap (Bahrain 2023 L20 VER vs PER: T13 −0.64 s, T15 +0.64 s; the continuous gap trace shows no such swing) | Driver view corner table may be wrong near the line | Check time alignment in `src/performance/corner.py` against `/api/telemetry-trace` |
+| Docker image never built (no Docker on the dev machine) | Phase 10 unverified | GitHub Actions workflow now builds it (`.github/workflows/ci.yml`); first run not yet seen. A clean checkout has no `data/` (gitignored), so the image needs data baked in or mounted |
+| (fixed 2026-10-16) Corner analysis mirrors at the end of a lap (Bahrain 2023 L20 VER vs PER: T13 −0.64 s, T15 +0.64 s; the continuous gap trace shows no such swing) | Driver view corner table may be wrong near the line | Check time alignment in `src/performance/corner.py` against `/api/telemetry-trace` |
 | Dashboard mobile Lighthouse performance 54 (desktop 93) | Slow first paint on low-end phones | Prerender the app shell; first-load JS is 204 KB gzipped |
 | Docker build now has a Node stage (frontend build) | Untested like the rest of the image | Build once Docker is available; `npm ci` must find Linux binaries for Vite 8/TypeScript 7 |
 

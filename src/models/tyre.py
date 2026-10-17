@@ -56,6 +56,9 @@ MODEL_DIR = REPO_ROOT / "data" / "models" / "tyre"
 # training targets (the XGBoost model itself is not limited to this shape).
 WEAR_KNOTS_AFTER_REFERENCE = (10, 20)
 
+# Per-race spread of the wear target (s) above which the race is treated as not identified and dropped.
+UNIDENTIFIED_STD_S = 5.0
+
 log = logging.getLogger("overtake.models.tyre")
 
 
@@ -162,7 +165,16 @@ def build_training_frame(laps: pd.DataFrame, config: dict | None = None) -> pd.D
         race.assign(pace_loss=_race_pace_loss(race, ref_age, max_age))
         for _, race in rows.groupby("race_id")
     ]
-    return pd.concat(parts).sort_index() if parts else rows.assign(pace_loss=[])
+    frame = pd.concat(parts).sort_index() if parts else rows.assign(pace_loss=[])
+    # A race whose wear regression did not identify (target spread far beyond any normal race) carries no tyre
+    # signal and, left in, poisons training: 2026 Britain sprint has std 30 s, a normal race ~0.8 s.
+    if len(frame):
+        spread = frame.groupby("race_id")["pace_loss"].std()
+        unidentified = sorted(spread[spread > UNIDENTIFIED_STD_S].index)
+        if unidentified:
+            log.warning("dropping races whose wear targets are not identified: %s", unidentified)
+            frame = frame[~frame["race_id"].isin(unidentified)]
+    return frame
 
 
 # --- Model -----------------------------------------------------------------

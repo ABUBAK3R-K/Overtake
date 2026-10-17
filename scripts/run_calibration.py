@@ -134,6 +134,7 @@ def report() -> None:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--seasons", type=int, nargs="+", default=[2024, 2025, 2026])
+    ap.add_argument("--stride", type=int, nargs="+", default=None, help="per-season stride, aligned with --seasons (default 1 each)")
     ap.add_argument("--sims", type=int, default=200)
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--report-only", action="store_true")
@@ -144,8 +145,12 @@ def main() -> int:
         done = set()
         if OUT.exists():
             done = {json.loads(l)["race_id"] for l in OUT.read_text(encoding="utf-8").splitlines() if l.strip() and '"race_done"' in l}
-        todo = [r["race_id"] for r in load_race_list() if r["format"] == "race" and not r["exclude_from_models"]
-                and r["season"] in args.seasons and r["race_id"] not in done]
+        strides = dict(zip(args.seasons, args.stride or [1] * len(args.seasons)))
+        by_season: dict[int, list[str]] = {}
+        for r in load_race_list():
+            if r["format"] == "race" and not r["exclude_from_models"] and r["season"] in strides:
+                by_season.setdefault(r["season"], []).append(r["race_id"])
+        todo = [rid for season, ids in by_season.items() for rid in ids[:: strides[season]] if rid not in done]
         print(f"{len(done)} races done; {len(todo)} to go", flush=True)
         t0 = time.time()
         with ProcessPoolExecutor(max_workers=args.workers) as pool, OUT.open("a", encoding="utf-8") as f:

@@ -57,7 +57,8 @@ def tyre_frame() -> pd.DataFrame:
     frame = frame[frame["race_id"].isin(meta) & ~frame["race_id"].isin(skip)].copy()
     frame["order"] = frame["race_id"].map(order)
     frame["format"] = frame["race_id"].map(lambda r: meta[r]["format"])
-    frame["era_id"] = frame["race_id"].map(lambda r: get_era(r).id)
+    # the era recorded in the race list ("pre_2022" stays separate from "ground_effect"; get_era would fold it in)
+    frame["era_id"] = frame["race_id"].map(lambda r: meta[r]["era"])
     frame["era_code"] = era_code(frame["race_id"])
     frame["train_weight"] = frame["race_id"].map(lambda r: float(meta[r].get("train_weight", 1.0)))
     return frame
