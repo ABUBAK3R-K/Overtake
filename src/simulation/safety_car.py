@@ -193,7 +193,9 @@ def safety_car_probability(circuit: str, lap_fraction: float, event_type: str = 
     return float(np.clip(base_rate * phase_mod, 0.005, 0.25))
 
 
-def sample_safety_car_duration(circuit: str = "", event_type: str = "SAFETY_CAR") -> int:
+def sample_safety_car_duration(
+    circuit: str = "", event_type: str = "SAFETY_CAR", *, rng: np.random.RandomState | None = None,
+) -> int:
     """Sample the duration of a Safety Car or VSC period in laps.
 
     Empirically, full Safety Car periods last 3 to 7 laps (mean 4.5),
@@ -212,7 +214,8 @@ def sample_safety_car_duration(circuit: str = "", event_type: str = "SAFETY_CAR"
     max_laps = int(spec.get("max_laps", 7))
     std = 1.1 if event_type == "SAFETY_CAR" else 0.7
 
-    sampled = int(round(np.random.normal(mean_laps, std)))
+    normal = np.random.normal if rng is None else rng.normal
+    sampled = int(round(normal(mean_laps, std)))
     return int(np.clip(sampled, min_laps, max_laps))
 
 

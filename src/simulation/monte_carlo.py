@@ -123,8 +123,8 @@ def run_monte_carlo_batch(
     and rival pit draws. Differences between scenarios are therefore paired,
     i.e. due to the plans, not to luck.
     """
-    if seed is not None:
-        np.random.seed(seed)
+    # A local legacy generator keeps existing seeded draws reproducible across requests.
+    rng = np.random.RandomState(seed)
     n_scen = len(scenarios)
     if n_scen == 0:
         return []
@@ -212,9 +212,9 @@ def run_monte_carlo_batch(
         # 1. Update Safety Car status across simulations
         sim_sc = sc_remaining > 0
         sc_remaining[sim_sc] -= 1
-        new_sc = ~sim_sc & (np.random.random(n_sims) < sc_prob)
+        new_sc = ~sim_sc & (rng.random(n_sims) < sc_prob)
         for i in np.nonzero(new_sc)[0]:
-            dur = sample_safety_car_duration(state.circuit, event_type="SAFETY_CAR")
+            dur = sample_safety_car_duration(state.circuit, event_type="SAFETY_CAR", rng=rng)
             sc_remaining[i] = max(0, dur - 1)
         is_sc = np.tile(sim_sc | new_sc, n_scen)
 
@@ -226,7 +226,7 @@ def run_monte_carlo_batch(
                               np.where(is_sc[:, None] & (tyre_ages >= (max_life * 0.55).astype(int)), 0.45, 0.0))
         for rows, d_idx, _ in fixed:
             pit_chance[rows, d_idx] = 0.0
-        stop_mask = _draw(np.random.random, cols=num_drivers) < pit_chance
+        stop_mask = _draw(rng.random, cols=num_drivers) < pit_chance
         new_comps = np.where(np.isin(tyre_comps, (SOFT, MEDIUM)), HARD, MEDIUM)
         for rows, d_idx, plan in fixed:
             if sim_lap in plan:
@@ -259,15 +259,15 @@ def run_monte_carlo_batch(
             pace_matrix = np.where(missing, fallback, pace_matrix)
 
         # Lap-to-lap stochastic variance
-        lap_times = pace_matrix + _draw(np.random.normal, 0.0, 0.32, cols=num_drivers)
+        lap_times = pace_matrix + _draw(rng.normal, 0.0, 0.32, cols=num_drivers)
 
         # Pit loss with execution uncertainty and tail risk (slow stops)
         pit_loss = np.where(
             is_sc[:, None],
-            pit_loss_sc + _draw(np.random.normal, 0.0, 0.4, cols=num_drivers),
-            pit_loss_green + _draw(np.random.normal, 0.0, 0.45, cols=num_drivers)
-            + np.where(_draw(np.random.random, cols=num_drivers) < 0.035,
-                       _draw(np.random.uniform, 2.0, 4.5, cols=num_drivers), 0.0),
+            pit_loss_sc + _draw(rng.normal, 0.0, 0.4, cols=num_drivers),
+            pit_loss_green + _draw(rng.normal, 0.0, 0.45, cols=num_drivers)
+            + np.where(_draw(rng.random, cols=num_drivers) < 0.035,
+                       _draw(rng.uniform, 2.0, 4.5, cols=num_drivers), 0.0),
         )
         lap_times += np.where(stop_mask, pit_loss, 0.0)
 
@@ -282,7 +282,7 @@ def run_monte_carlo_batch(
         # 5. Bunching compression under Safety Car: each car closes to
         # ~0.85 s behind the car ahead (never pushed further back).
         if is_sc.any():
-            spacing_all = 0.85 + _draw(np.random.uniform, -0.1, 0.15, cols=num_drivers)
+            spacing_all = 0.85 + _draw(rng.uniform, -0.1, 0.15, cols=num_drivers)
             rows = np.nonzero(is_sc)[0]
             order = np.argsort(gaps_arr[rows], axis=1)
             spacing = spacing_all[rows]

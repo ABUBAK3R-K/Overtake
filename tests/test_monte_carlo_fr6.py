@@ -175,6 +175,40 @@ def test_monte_carlo_reproducibility(base_race_state):
     assert res1["finish_prob_by_position"] == res2["finish_prob_by_position"]
 
 
+def test_overlapping_runs_do_not_change_seeded_results(base_race_state, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    from src.simulation import monte_carlo
+
+    monkeypatch.setattr(monte_carlo, "predict_tyre_degradation", lambda *_: 0.0)
+    monkeypatch.setattr(monte_carlo, "make_lap_time_predictor", lambda *_: None)
+    monkeypatch.setattr(monte_carlo, "safety_car_probability", lambda *_: 1.0)
+    base_race_state.total_laps = base_race_state.lap + 5
+
+    def run(seed, progress=None):
+        return monte_carlo.run_monte_carlo_batch(
+            base_race_state, [{}], n_sims=20, seed=seed, progress=progress, return_samples=True,
+        )
+
+    baseline = run(42)
+    first_paused, second_done = Event(), Event()
+
+    def pause(phase, *_):
+        if phase == "preparing":
+            first_paused.set()
+            assert second_done.wait(10)
+
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        first = workers.submit(run, 42, pause)
+        try:
+            assert first_paused.wait(10)
+            workers.submit(run, 138).result(timeout=10)
+        finally:
+            second_done.set()
+        assert first.result(timeout=10) == baseline
+
+
 def test_monte_carlo_edge_case_final_lap(base_race_state):
     """Verify edge case when no laps remain."""
     final_state = RaceState(
