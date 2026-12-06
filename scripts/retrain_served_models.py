@@ -5,8 +5,8 @@ the served models are the same pooled models, now trained on 2025-2026 as well. 
 simulator, optimizer, backtest and dashboard consume (note it in PROJECT_STATUS.md).
 
 * tyre (RoutedTyreModel) and the Bayesian tyre model: as `python -m src.models.tyre` / `tyre_bayes`.
-* lap time: as `python -m src.models.lap_time` but from the cached feature rows (data/cache/laptime_rows.parquet,
-  built by src/evaluation/era_laptime.py) and WITHOUT scoring the frozen split.
+* lap time: as `python -m src.models.lap_time` but from the cached feature rows built by
+  src/evaluation/era_laptime.py and WITHOUT scoring the frozen split.
 Races with a measured source hole (exclude_from_models) and races whose wear targets are not identified are left out.
 The previous model directories are copied to <dir>/archive_<date>/ first; nothing is deleted.
 

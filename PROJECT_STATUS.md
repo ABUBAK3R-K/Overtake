@@ -7,7 +7,7 @@
 > How to update: tick off finished items, move "Next up", add any new
 > decisions/issues, and add one line to the Change Log at the bottom.
 
-**Last updated:** 2026-10-15 · Dashboard redesigned end to end (React + TypeScript + Vite in `frontend/`, design plan and log in `docs/`); replay labels red-flag laps correctly (simulation unchanged); streaming strategy/simulation endpoints with real progress; served Bayesian tyre model; 201 tests passing.
+**Last updated:** 2026-12-07 ? Use scheduled distance for strategy and pace features. Bound the replay timeline by recorded laps.
 
 
 ---
@@ -479,6 +479,7 @@ Newest first. One line per commit: `date · who · what changed`.
 
 | Date | Who | Change |
 | --- | --- | --- |
+| 2026-12-07 | Abubaker | Use scheduled distance for strategy and pace features. Bound the replay timeline by recorded laps. |
 | 2026-10-16 | Abubaker | feat(era-upgrade): era-aware tyre/lap-time evaluation code (walk-forward, cold starts, 4 strategies; src/evaluation/era_eval.py, era_laptime.py, models/tyre_era.py, lap_time_era.py), calibration + backtest runners, library filters/badges, paired-CI + signal notes in the call UI, telemetry guard for 2025+ races, circuit alias (Miami), speed-trap side table. Experiment runs were killed by low memory (5.9 GB machine) and are not yet complete |
 | 2026-10-16 | Abubaker | feat(era-upgrade): 47 OpenF1 sessions ingested (24 races 2025, 17 races + 6 sprints 2026) + docs/data-quality-2025-2026.md; adapter repairs (in-lap stint rule, unrecorded tyre changes, 2026 VSC wording, field-wide merged lap 1 in 2026 Australia); race_control classifier fixed (CHEQUERED/VSC mislabels, 158 chequered flags had been RED_FLAG; stored rows migrated); 2025 Miami excluded from models (44% of laps missing at source); era measurements (scripts/measure_eras.py, docs/era-findings.md, configs/eras/measured); TracingInsights cross-check |
 | 2026-10-16 | Abubaker | feat(era-upgrade): OpenF1 adapter (FastF1 archive now answers 401; src/ingestion/openf1_client.py throttled+cached, openf1_session.py FastF1-shaped), configs/races_2025_2026.toml (24 races 2025, 17 races + 6 sprints 2026), era profiles (src/eras.py, configs/eras/*.yaml, PyYAML pinned), library flags, 22-car tower, fidelity check vs 2024 FastF1 tables (docs/openf1-fidelity.md), validation/crosscheck/measure scripts |

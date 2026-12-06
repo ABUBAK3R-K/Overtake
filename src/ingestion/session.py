@@ -5,6 +5,7 @@ Every ingestion function takes an already-loaded FastF1 session, so the
 """
 
 import tomllib
+from functools import lru_cache
 from pathlib import Path
 
 import fastf1
@@ -15,6 +16,20 @@ PROCESSED_DIR = REPO_ROOT / "data" / "processed"
 RACES_CONFIG = REPO_ROOT / "configs" / "races.toml"
 # 2025+ (OpenF1-sourced); races.toml stays the frozen 2018-2024 list.
 RACES_CONFIG_OPENF1 = REPO_ROOT / "configs" / "races_2025_2026.toml"
+RACE_DISTANCES = REPO_ROOT / "configs" / "race_distances.toml"
+DEFAULT_RACE_DISTANCE = 57
+
+
+@lru_cache(maxsize=1)
+def _race_distances() -> dict:
+    with RACE_DISTANCES.open("rb") as f:
+        return tomllib.load(f)
+
+
+def scheduled_laps(race_id: str) -> int | None:
+    """Distance known before the start, independent of the historical finish."""
+    distances = _race_distances()
+    return distances["by_race"].get(race_id, distances["by_session"].get(race_id.partition("_")[2]))
 
 
 def enable_cache() -> None:

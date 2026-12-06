@@ -18,7 +18,7 @@ from typing import Any, Iterator
 import numpy as np
 import pandas as pd
 
-from src.ingestion.session import load_race_list
+from src.ingestion.session import DEFAULT_RACE_DISTANCE, load_race_list, scheduled_laps
 from src.ingestion.storage import connect
 from src.preprocessing.leakage import as_of_lap, assert_as_of_lap
 from src.simulation.state import RaceState
@@ -27,10 +27,11 @@ log = logging.getLogger("overtake.simulation.replay")
 
 
 def get_race_metadata(race_id: str, con=None) -> dict[str, Any]:
-    """Fetch race metadata for total_laps and circuit with safe fallback."""
+    """Fetch the historical replay limit and the independent strategy distance."""
     if con is None:
         con = connect()
 
+    strategy_distance = scheduled_laps(race_id) or DEFAULT_RACE_DISTANCE
     tables = {row[0] for row in con.sql("SHOW TABLES").fetchall()}
     if "races" in tables:
         df = con.sql("SELECT * FROM races WHERE race_id = $race_id", params={"race_id": race_id}).df()
@@ -39,6 +40,7 @@ def get_race_metadata(race_id: str, con=None) -> dict[str, Any]:
             return {
                 "circuit": str(row.get("circuit", "Unknown")),
                 "total_laps": int(row.get("total_laps", 57)),
+                "scheduled_laps": strategy_distance,
             }
 
     # Fallback to configured race list
@@ -47,12 +49,13 @@ def get_race_metadata(race_id: str, con=None) -> dict[str, Any]:
             if r.get("race_id") == race_id:
                 return {
                     "circuit": str(r.get("circuit", "Unknown")),
-                    "total_laps": int(r.get("total_laps", 57)),
+                    "total_laps": strategy_distance,
+                    "scheduled_laps": strategy_distance,
                 }
     except Exception:
         pass
 
-    return {"circuit": "Unknown", "total_laps": 57}
+    return {"circuit": "Unknown", "total_laps": strategy_distance, "scheduled_laps": strategy_distance}
 
 
 def _build_from_dfs(
@@ -67,7 +70,7 @@ def _build_from_dfs(
 ) -> RaceState:
     """Core reconstruction function strictly filtered via as_of_lap."""
     circuit = meta.get("circuit", "Unknown")
-    total_laps = meta.get("total_laps", 57)
+    total_laps = meta.get("scheduled_laps", DEFAULT_RACE_DISTANCE)
 
     if all_laps.empty:
         return RaceState(
@@ -323,6 +326,8 @@ class ReplaySession:
 
         tables = {row[0] for row in con.sql("SHOW TABLES").fetchall()}
         self.laps_df = con.sql("SELECT * FROM laps WHERE race_id = $race_id", params={"race_id": race_id}).df() if "laps" in tables else pd.DataFrame()
+        if not self.laps_df.empty:
+            self.total_laps = min(self.total_laps, int(self.laps_df["lap_number"].max()))
         self.tyres_df = con.sql("SELECT * FROM tyres WHERE race_id = $race_id", params={"race_id": race_id}).df() if "tyres" in tables else pd.DataFrame()
         self.pit_stops_df = con.sql("SELECT * FROM pit_stops WHERE race_id = $race_id", params={"race_id": race_id}).df() if "pit_stops" in tables else pd.DataFrame()
         self.weather_df = con.sql("SELECT * FROM weather WHERE race_id = $race_id", params={"race_id": race_id}).df() if "weather" in tables else pd.DataFrame()

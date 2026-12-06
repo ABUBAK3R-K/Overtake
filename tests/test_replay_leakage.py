@@ -79,7 +79,7 @@ def _create_synthetic_multi_table_race(race_id="2023_test", n_drivers=6, n_laps=
         }
     ])
 
-    meta = {"circuit": "TestCirc", "total_laps": n_laps}
+    meta = {"circuit": "TestCirc", "total_laps": n_laps, "scheduled_laps": n_laps}
     return meta, laps_df, tyres_df, pit_stops_df, weather_df, race_control_df
 
 
@@ -264,6 +264,23 @@ def test_replay_session_seek_and_step():
     gen_laps = list(session.iter_laps(start_lap=1, end_lap=4))
     assert len(gen_laps) == 4
     assert [s.lap for s in gen_laps] == [1, 2, 3, 4]
+
+
+def test_shortened_race_keeps_the_scheduled_strategy_horizon():
+    import duckdb
+
+    from src.ingestion.session import load_race_list, scheduled_laps
+
+    assert all(scheduled_laps(r["race_id"]) for r in load_race_list())
+    _, laps, *_ = _create_synthetic_multi_table_race()
+    race_id = "2026_canada"
+    with duckdb.connect() as con:
+        con.register("races", pd.DataFrame([{"race_id": race_id, "circuit": "Montreal", "total_laps": 20}]))
+        con.register("laps", laps[laps["lap_number"] <= 20].assign(race_id=race_id))
+        replay = ReplaySession(race_id, con=con)
+        assert replay.seek(70).lap == 20
+        assert replay.seek(10).total_laps == 70
+        assert build_state_at_lap(race_id, 10, con=con).total_laps == 70
 
 
 @needs_data

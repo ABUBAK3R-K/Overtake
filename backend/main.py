@@ -98,7 +98,12 @@ def get_races() -> list[dict[str, Any]]:
         con = connect()
         tables = {row[0] for row in con.sql("SHOW TABLES").fetchall()}
         if "races" in tables:
-            df = con.sql("SELECT * FROM races").df()
+            df = con.sql("""
+                SELECT r.* REPLACE (LEAST(r.total_laps, completed.last_lap) AS total_laps)
+                FROM races r
+                LEFT JOIN (SELECT race_id, MAX(lap_number) AS last_lap FROM laps GROUP BY race_id)
+                    completed USING (race_id)
+            """).df() if "laps" in tables else con.sql("SELECT * FROM races").df()
             if not df.empty:
                 return df.to_dict(orient="records")
         return races

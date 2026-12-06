@@ -46,6 +46,7 @@ import numpy as np
 import pandas as pd
 import xgboost as xgb
 
+from src.ingestion.session import DEFAULT_RACE_DISTANCE, scheduled_laps
 from src.preprocessing.cleaning import DRY_COMPOUNDS, is_clean_lap
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -93,11 +94,11 @@ def load_lap_frame(con=None) -> pd.DataFrame:
         if has_weather else ""
     )
     track_temp = "w.track_temp" if has_weather else "CAST(NULL AS DOUBLE)"
-    return con.sql(f"""
+    laps = con.sql(f"""
         SELECT l.race_id, l.driver, l.lap_number, l.lap_time,
                l.pit_flag, l.pit_out_flag, l.track_status, l.is_accurate,
                l.position, l.gap_to_leader,
-               t.stint, t.compound, t.tyre_age_at_lap, r.circuit, r.total_laps,
+               t.stint, t.compound, t.tyre_age_at_lap, r.circuit,
                {track_temp} AS track_temp
         FROM laps l
         JOIN tyres t USING (race_id, driver, lap_number)
@@ -105,6 +106,8 @@ def load_lap_frame(con=None) -> pd.DataFrame:
         {weather_join}
         ORDER BY l.race_id, l.lap_number, l.driver
     """).df()
+    distances = {rid: scheduled_laps(rid) or DEFAULT_RACE_DISTANCE for rid in laps["race_id"].unique()}
+    return laps.assign(total_laps=laps["race_id"].map(distances))
 
 
 def _race_pace_loss(race: pd.DataFrame, reference_max_age: int, max_age: int) -> pd.Series:

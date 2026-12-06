@@ -1,0 +1,56 @@
+# Scheduled distances from Formula 1 circuit guides and event timetables.
+# Keys match the circuit/session suffixes in the race library. Overrides
+# account for layout changes. Historical classifications are kept separately.
+# https://www.formula1.com/en/racing/2026
+# https://www.formula1.com/en/racing/2026/spain
+# https://www.formula1.com/en/racing/2026/bahrain
+# https://www.formula1.com/en/latest/article/formula-1-singapore-airlines-singapore-grand-prix-2026.1OXwlTH5jrpTiZX2Dvg7qE
+
+[by_session]
+abu_dhabi = 58
+australia = 58
+austria = 71
+azerbaijan = 51
+bahrain = 57
+belgium = 44
+brazil = 71
+britain = 52
+britain_sprint = 17
+canada = 70
+canada_sprint = 23
+china = 56
+china_sprint = 19
+eifel = 60
+emilia_romagna = 63
+france = 53
+germany = 67
+hungary = 70
+italy = 53
+japan = 53
+las_vegas = 50
+madrid = 57
+malaysia = 56
+mexico = 71
+miami = 57
+miami_sprint = 19
+monaco = 78
+netherlands = 72
+netherlands_sprint = 24
+portugal = 66
+qatar = 57
+russia = 53
+saudi_arabia = 50
+singapore = 62
+singapore_sprint = 21
+spain = 66
+turkey = 58
+tuscany = 59
+usa = 56
+
+[by_race]
+"2018_abu_dhabi" = 55
+"2019_abu_dhabi" = 55
+"2020_abu_dhabi" = 55
+"2018_singapore" = 61
+"2019_singapore" = 61
+"2022_singapore" = 61

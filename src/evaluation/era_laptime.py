@@ -24,7 +24,7 @@ from src.models.tyre import load_lap_frame
 from src.models.tyre_era import era_code
 
 log = logging.getLogger("overtake.evaluation.era_laptime")
-CACHE = PROCESSED_DIR.parent / "cache" / "laptime_rows.parquet"
+CACHE = PROCESSED_DIR.parent / "cache" / "laptime_rows_scheduled_distance.parquet"
 
 
 def laptime_rows(refresh: bool = False) -> pd.DataFrame:

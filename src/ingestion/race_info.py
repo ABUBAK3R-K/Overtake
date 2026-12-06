@@ -30,8 +30,8 @@ def summarise_weather(weather: pd.DataFrame) -> str:
 
 def build_race_table(session, race_id: str, season: int, round_number: int) -> pd.DataFrame:
     """Build the one-row Race table from a loaded FastF1 session."""
-    # total_laps = scheduled race distance. Fall back to laps actually run if
-    # FastF1 has no lap-count data for this session.
+    # Historical replay bound reported by the source. Strategy uses the
+    # independent schedule in configs/race_distances.toml.
     total_laps = session.total_laps
     if total_laps is None:
         total_laps = int(session.laps["LapNumber"].max())
