@@ -9,6 +9,7 @@ notebooks
 tests
 scripts
 data/cache
+data/bundles
 data/models/**/archive_*
 data/models/backtest/checkpoint.jsonl
 data/models/rl/dataset.jsonl

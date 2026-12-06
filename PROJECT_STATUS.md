@@ -7,7 +7,7 @@
 > How to update: tick off finished items, move "Next up", add any new
 > decisions/issues, and add one line to the Change Log at the bottom.
 
-**Last updated:** 2026-12-07 ? Isolate Monte Carlo random streams per run and verify overlapping calls preserve seeded outcomes.
+**Last updated:** 2026-12-07 ? Package processed sessions and model checkpoints into a reproducible runtime ZIP with checksums.
 
 
 ---
@@ -479,6 +479,7 @@ Newest first. One line per commit: `date · who · what changed`.
 
 | Date | Who | Change |
 | --- | --- | --- |
+| 2026-12-07 | Abubaker | Package processed sessions and model checkpoints into a reproducible runtime ZIP with checksums. |
 | 2026-12-07 | Abubaker | Isolate Monte Carlo random streams per run and verify overlapping calls preserve seeded outcomes. |
 | 2026-12-07 | Abubaker | Use scheduled distance for strategy and pace features. Bound the replay timeline by recorded laps. |
 | 2026-10-16 | Abubaker | feat(era-upgrade): era-aware tyre/lap-time evaluation code (walk-forward, cold starts, 4 strategies; src/evaluation/era_eval.py, era_laptime.py, models/tyre_era.py, lap_time_era.py), calibration + backtest runners, library filters/badges, paired-CI + signal notes in the call UI, telemetry guard for 2025+ races, circuit alias (Miami), speed-trap side table. Experiment runs were killed by low memory (5.9 GB machine) and are not yet complete |
