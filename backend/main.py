@@ -75,6 +75,22 @@ def health_check() -> dict[str, str]:
     return {"status": "ok", "service": "overtake-backend"}
 
 
+@app.get("/api/ready")
+def readiness_check() -> dict[str, str]:
+    """Check the data and pace checkpoint needed by the replay and strategy paths."""
+    with connect() as con:
+        tables = {row[0] for row in con.sql("SHOW TABLES").fetchall()}
+        missing = {"races", "laps", "tyres", "pit_stops", "telemetry"} - tables
+        if missing:
+            raise HTTPException(503, detail=f"Missing runtime tables: {', '.join(sorted(missing))}")
+        if con.sql("SELECT 1 FROM races JOIN laps USING (race_id) LIMIT 1").fetchone() is None:
+            raise HTTPException(503, detail="No ingested race laps")
+    for filename in ("meta.json", "booster.json"):
+        if not (MODELS_DIR / "lap_time" / filename).is_file():
+            raise HTTPException(503, detail=f"Missing lap-time checkpoint file: {filename}")
+    return {"status": "ready"}
+
+
 @app.get("/api/capabilities")
 def get_capabilities() -> dict[str, Any]:
     """Which optional models are on disk, so the dashboard can disable a
@@ -793,13 +809,17 @@ def _build_library() -> list[dict[str, Any]]:
     """The race library for the landing page: /api/races joined with the
     derived whole-race tags (configs/race_tags.json) and pit-stop counts.
     Whole-race facts are for choosing a race, never shown inside a replay."""
-    stops = dict(connect().sql("SELECT race_id, count(*) FROM pit_stops GROUP BY race_id").fetchall())
+    with connect() as con:
+        tables = {row[0] for row in con.sql("SHOW TABLES").fetchall()}
+        if not {"races", "laps"} <= tables:
+            raise HTTPException(503, detail="Race library data is missing")
+        stops = dict(con.sql("SELECT race_id, count(*) FROM pit_stops GROUP BY race_id").fetchall()) if "pit_stops" in tables else {}
+        telemetry_rows = dict(con.sql("SELECT race_id, count(*) FROM telemetry GROUP BY race_id").fetchall()) if "telemetry" in tables else {}
+        cars = dict(con.sql("SELECT race_id, count(DISTINCT driver) FROM laps GROUP BY race_id").fetchall())
     cfg = {r["race_id"]: r for r in load_race_list()}
     all_races = get_races()
     races_by_id = {r["race_id"]: r for r in all_races}
     why = {rid: r.get("why") for rid, r in cfg.items()}
-    telemetry_rows = dict(connect().sql("SELECT race_id, count(*) FROM telemetry GROUP BY race_id").fetchall())
-    cars = dict(connect().sql("SELECT race_id, count(DISTINCT driver) FROM laps GROUP BY race_id").fetchall())
     out = []
     for r in all_races:
         rid = r["race_id"]

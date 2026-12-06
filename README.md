@@ -1,6 +1,6 @@
 # Overtake
 
-An F1 race-strategy platform. It replays any of 112 historical races (2018–2024) lap by lap, predicts tyre wear and lap times, simulates the rest of the race thousands of times, and asks three different strategy engines for a pit call: exhaustive search, a game-theoretic engine that anticipates the car ahead's reply, and a trained RL policy. It then backtests all three against what the real teams did.
+An F1 race-strategy platform. It replays 153 historical Grands Prix and six sprints (2018–2026) lap by lap, predicts tyre wear and lap times, and simulates the rest of the race thousands of times. It can ask three engines for a pit call: search, game theory with a rival's best reply, and PPO when its checkpoint is available.
 
 Everything a model sees at lap N comes from laps ≤ N only (`src/preprocessing/leakage.as_of_lap`). That rule has tests.
 
@@ -8,11 +8,28 @@ Everything a model sees at lap N comes from laps ≤ N only (`src/preprocessing/
 
 ## Run it
 
-With Docker (data and trained models are baked into the image):
+With Docker, put the processed race data and checkpoints in the checkout before building.
+For a clean checkout, extract the runtime ZIP made from the matching release's populated
+workspace. Compare the archive SHA-256 with the value provided alongside the ZIP.
 
 ```bash
-docker compose up --build        # http://localhost:8000
+python -m zipfile -e /path/to/overtake-runtime-v1.zip .
+docker compose up --build -d --wait
+python scripts/smoke_runtime.py
 ```
+
+The smoke test checks readiness, loads the library, replays Bahrain 2023, predicts the next
+lap with the served pace checkpoint, and calculates a search pit call. The dashboard is at
+http://localhost:8000. The Driver view for older races also needs the FastF1 cache.
+
+Create the ZIP from a populated workspace with:
+
+```bash
+python scripts/package_runtime_data.py data/bundles/overtake-runtime-v1.zip
+```
+
+The ZIP contains processed sessions, model checkpoints, available evaluation reports and a
+per-file SHA-256 manifest. Raw source caches and archived training runs stay in the source workspace.
 
 Or locally (Python 3.13):
 
@@ -23,10 +40,10 @@ git config core.hooksPath .githooks              # pre-commit hook: every commit
 uvicorn backend.main:app                         # http://localhost:8000
 ```
 
-Building everything from scratch (hours; FastF1 allows 500 calls/hour and every step is resumable):
+Rebuilding from source takes hours and requires the historical FastF1 cache for 2018–2024:
 
 ```bash
-python -m src.ingestion.run_ingestion     # 112 races -> data/processed (Parquet, read through DuckDB)
+python -m src.ingestion.run_ingestion --skip-telemetry  # configured sessions -> Parquet
 python scripts/validate_dataset.py        # race tags + dataset report
 python scripts/calibrate_safety_car.py    # safety-car rates per circuit
 python -m src.models.tyre                 # tyre-wear model

@@ -7,7 +7,7 @@
 > How to update: tick off finished items, move "Next up", add any new
 > decisions/issues, and add one line to the Change Log at the bottom.
 
-**Last updated:** 2026-12-07 ? Package processed sessions and model checkpoints into a reproducible runtime ZIP with checksums.
+**Last updated:** 2026-12-07 · Strategy and pace features use scheduled race distance, Monte Carlo isolates random streams per run, and the Docker workflow smoke-tests packaged replay, pace, and strategy with an offline fixture. The 159-session image also passed the same smoke test locally with Docker networking disabled.
 
 
 ---
@@ -466,10 +466,9 @@ era-backtest, calibration, openf1-fidelity, crosscheck-tracinginsights).
 | `predict_*` handoff by Day 5–6 is the sprint's tightest dependency | Blocks partner Day 6 | Flag early if slipping |
 | Simulator results depend on a lap-time model that is weak at Monaco/Japan/Canada and in the wet (held-out next-lap 1.1–1.4 s there) | Backtest regret is only as good as the simulator | Backtest reports simulator-vs-reality calibration alongside regret |
 | RL policy overfits (train regret 0.22, held-out 0.61, worse than always-stay-out 0.47) | Engine 3 is currently the weakest engine | Model selection on a validation split of training races; never on the frozen test races |
-| Docker image never built (no Docker on the dev machine) | Phase 10 unverified | GitHub Actions workflow now builds it (`.github/workflows/ci.yml`); first run not yet seen. A clean checkout has no `data/` (gitignored), so the image needs data baked in or mounted |
+| Cloud deployment and bundle publication pending | Local image built and passed the offline dashboard and API smoke test | CI uses a synthetic race and trained pace fixture. Release checkouts can restore the versioned runtime ZIP before building. |
 | (fixed 2026-10-16) Corner analysis mirrors at the end of a lap (Bahrain 2023 L20 VER vs PER: T13 −0.64 s, T15 +0.64 s; the continuous gap trace shows no such swing) | Driver view corner table may be wrong near the line | Check time alignment in `src/performance/corner.py` against `/api/telemetry-trace` |
 | Dashboard mobile Lighthouse performance 54 (desktop 93) | Slow first paint on low-end phones | Prerender the app shell; first-load JS is 204 KB gzipped |
-| Docker build now has a Node stage (frontend build) | Untested like the rest of the image | Build once Docker is available; `npm ci` must find Linux binaries for Vite 8/TypeScript 7 |
 
 ---
 
@@ -479,6 +478,7 @@ Newest first. One line per commit: `date · who · what changed`.
 
 | Date | Who | Change |
 | --- | --- | --- |
+| 2026-12-07 | Abubaker | Check Docker readiness and exercise packaged replay, pace, and strategy with an offline fixture. |
 | 2026-12-07 | Abubaker | Package processed sessions and model checkpoints into a reproducible runtime ZIP with checksums. |
 | 2026-12-07 | Abubaker | Isolate Monte Carlo random streams per run and verify overlapping calls preserve seeded outcomes. |
 | 2026-12-07 | Abubaker | Use scheduled distance for strategy and pace features. Bound the replay timeline by recorded laps. |

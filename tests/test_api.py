@@ -32,6 +32,18 @@ def test_races_endpoint():
     assert "race_id" in races[0]
 
 
+def test_liveness_and_readiness_with_missing_data(monkeypatch):
+    import duckdb
+
+    from backend import main
+
+    monkeypatch.setattr(main, "connect", lambda: duckdb.connect())
+    monkeypatch.setattr(main, "_LIBRARY_CACHE", {})
+    assert client.get("/api/health").status_code == 200
+    assert client.get("/api/ready").status_code == 503
+    assert client.get("/api/library").status_code == 503
+
+
 def test_backtest_endpoints():
     response = client.get("/api/backtest/2023_bahrain")
     assert response.status_code == 200
